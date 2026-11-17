@@ -48,6 +48,8 @@ export default function Login() {
     try {
       GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+      // Clear the cached Google account so the account picker always appears.
+      try { await GoogleSignin.signOut(); } catch {}
       const res = await GoogleSignin.signIn();
       if (res.type !== "success") return;
       const token = res.data.idToken;

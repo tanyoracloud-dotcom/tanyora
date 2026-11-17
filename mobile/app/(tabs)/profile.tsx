@@ -1,3 +1,4 @@
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { useState } from "react";
 import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -30,7 +31,7 @@ export default function ProfileScreen() {
   function logout() {
     Alert.alert("Log out?", "You can sign in again any time.", [
       { text: "Cancel", style: "cancel" },
-      { text: "Log out", style: "destructive", onPress: () => supabase.auth.signOut({ scope: "local" }) },
+      { text: "Log out", style: "destructive", onPress: () => (GoogleSignin.signOut().catch(() => {}), supabase.auth.signOut({ scope: "local" })) },
     ]);
   }
   function deleteAccount() {
@@ -41,7 +42,7 @@ export default function ProfileScreen() {
         try {
           const res = await fetch(`${WEB_URL}/api/public/delete-account`, { method: "POST", headers: { Authorization: `Bearer ${session?.access_token}` } });
           if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Please try again.");
-          await supabase.auth.signOut({ scope: "local" });
+          await (GoogleSignin.signOut().catch(() => {}), supabase.auth.signOut({ scope: "local" }));
         } catch (e) { Alert.alert("Deletion failed", e instanceof Error ? e.message : "Please try again."); } finally { setBusy(false); }
       } },
     ]);
