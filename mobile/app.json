@@ -2,7 +2,7 @@
   "expo": {
     "name": "Tanyora",
     "slug": "tanyora",
-    "version": "1.1.9",
+    "version": "1.1.10",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "scheme": "tanyora",
@@ -15,9 +15,9 @@
     },
     "android": {
       "package": "com.tanyora.twa",
-      "versionCode": 14,
+      "versionCode": 15,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#000A2E"
       },
       "intentFilters": [
