@@ -316,6 +316,11 @@ def worker(lane='commands'):
                             api(bot, 'editMessageText', {**body, 'message_id': status})
                         except Exception:
                             api(bot, 'sendMessage', body)
+                        if bot == 'upload' and LINK.search(result) and (message.get('video') or message.get('document')):
+                            try:  # link is ready: remove the original video from the chat
+                                api(bot, 'deleteMessage', {'chat_id': message['chat']['id'], 'message_id': message['message_id']})
+                            except Exception:
+                                pass
                     cur.execute("UPDATE public.telegram_inbox SET state='done',payload='{}',updated_at=now() WHERE bot=%s AND update_id=%s", (bot, update_id))
                 except Exception:
                     # No provider URLs, message text, identities or credentials in logs.
