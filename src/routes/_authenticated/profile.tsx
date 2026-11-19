@@ -3,9 +3,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Share2, Star, Info, Mail } from "lucide-react";
+import { Share2, Info, Mail } from "lucide-react";
 import { useInstalledApp } from "@/lib/app-mode";
-import { Cloud, Wallet, Users, ShieldCheck, HelpCircle, ChevronRight, LogOut, Trash2, Pencil, Loader2, Crown, BadgeCheck } from "lucide-react";
+import { Cloud, Wallet, Users, ShieldCheck, HelpCircle, ChevronRight, LogOut, Trash2, Pencil, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,7 +42,7 @@ function Profile() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
-  const [sheet, setSheet] = useState<"plan" | "about" | null>(null);
+  const [sheet, setSheet] = useState<"about" | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (p?.display_name) setName(p.display_name); }, [p?.display_name]);
   async function save() {
@@ -71,19 +71,6 @@ function Profile() {
   const sheets = <>
     <Sheet open={editing} onOpenChange={setEditing}><SheetContent side="bottom" className="mx-auto max-w-lg"><SheetTitle>Edit profile</SheetTitle><SheetDescription>Account details</SheetDescription><label htmlFor="display-name" className="mb-2 mt-6 block text-sm font-medium">Display name</label><Input id="display-name" value={name} onChange={e => setName(e.target.value)} maxLength={60} /><Button className="mt-5 w-full" disabled={busy || !name.trim()} onClick={save}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Save changes</Button></SheetContent></Sheet>
 
-    <Sheet open={sheet === "plan"} onOpenChange={o => !o && setSheet(null)}><SheetContent side="bottom" className="mx-auto max-w-lg">
-      <SheetTitle>Free Plan</SheetTitle><SheetDescription>Your current subscription</SheetDescription>
-      <div className="mt-6 rounded-2xl border bg-accent/50 p-5">
-        <p className="flex items-center gap-2 font-semibold"><Star className="h-5 w-5 text-primary" />You are on the Free Plan</p>
-        <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-          <li>• Upload videos, photos, audio and documents</li>
-          <li>• Share files with a link</li>
-          <li>• Up to 1 TB per file</li>
-        </ul>
-      </div>
-      <p className="mt-4 text-sm text-muted-foreground">Premium plans with more storage and bigger uploads are coming soon.</p>
-    </SheetContent></Sheet>
-
     <Sheet open={sheet === "about"} onOpenChange={o => !o && setSheet(null)}><SheetContent side="bottom" className="mx-auto max-w-lg">
       <SheetTitle>About Tanyora</SheetTitle><SheetDescription>Learn more about the app</SheetDescription>
       <p className="mt-6 text-sm leading-relaxed text-muted-foreground">Tanyora lets you upload videos, photos, audio and documents, and share them with anyone through a simple link. Your files are stored securely and you can manage them from the website or the Android app.</p>
@@ -107,7 +94,6 @@ function Profile() {
 
       <MenuList items={[
         { title: "Edit profile", sub: "Update your display name", icon: Pencil, action: () => setEditing(true) },
-        { to: "/plans", title: "Premium plans", sub: "Manage your subscription", icon: Crown },
         { to: "/referrals", title: "Referrals", sub: "Your invitations and commissions", icon: Users },
         { to: "/support", title: "Help & support", sub: "Contact the Tanyora team", icon: HelpCircle },
         { to: "/privacy", title: "Privacy policy", sub: "How your data is handled", icon: ShieldCheck },
@@ -141,7 +127,6 @@ function Profile() {
   const account: Item[] = [
     { to: "/content", title: "Storage", sub: "Manage your files", icon: Cloud },
     { to: "/shared", title: "Shared files", sub: "Links you have shared", icon: Share2 },
-    { title: "Free Plan", sub: "Upgrade to unlock all features", icon: Star, action: () => setSheet("plan") },
   ];
   const preferences: Item[] = [
     { to: "/contact", title: "Help & support", sub: "Get help with the app", icon: HelpCircle },
@@ -151,7 +136,7 @@ function Profile() {
   ];
   return <div className="mx-auto max-w-2xl space-y-6">
     <h1 className="hidden text-3xl font-bold lg:block">Profile</h1>
-    <section className="app-hero-card rounded-2xl p-5 text-primary-foreground"><div className="flex items-center gap-4"><span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-primary-foreground/20 text-2xl font-semibold">{initial}</span><div className="min-w-0 flex-1"><h2 className="truncate text-xl font-semibold">{p?.display_name ?? "Your account"}</h2><p className="mt-1 truncate text-sm text-primary-foreground/90">{p?.email}</p></div><Button size="icon" variant="ghost" aria-label="Edit profile" onClick={() => setEditing(true)} className="shrink-0 text-primary-foreground hover:bg-primary-foreground/20"><Pencil className="h-5 w-5" /></Button></div><div className="mt-5 flex items-center justify-between gap-3 border-t border-primary-foreground/20 pt-4"><p className="flex min-w-0 items-center gap-2 text-sm font-semibold"><Crown className="h-4 w-4 shrink-0" />Free Plan</p><Button size="sm" variant="secondary" asChild className="shrink-0 rounded-full"><Link to="/plans">Upgrade</Link></Button></div></section>
+    <section className="app-hero-card rounded-2xl p-5 text-primary-foreground"><div className="flex items-center gap-4"><span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-primary-foreground/20 text-2xl font-semibold">{initial}</span><div className="min-w-0 flex-1"><h2 className="truncate text-xl font-semibold">{p?.display_name ?? "Your account"}</h2><p className="mt-1 truncate text-sm text-primary-foreground/90">{p?.email}</p></div><Button size="icon" variant="ghost" aria-label="Edit profile" onClick={() => setEditing(true)} className="shrink-0 text-primary-foreground hover:bg-primary-foreground/20"><Pencil className="h-5 w-5" /></Button></div></section>
     <section><h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Account</h2><MenuList items={account} /></section>
     <section><h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Preferences</h2><MenuList items={preferences} /></section>
     <section><h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Danger zone</h2><div className="divide-y overflow-hidden rounded-2xl border border-destructive/20 bg-card"><Button variant="ghost" disabled={busy} className="h-16 w-full justify-start gap-4 rounded-none px-4 text-destructive" onClick={signOut}>{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogOut className="h-5 w-5" />}Log out</Button><Button variant="ghost" disabled={busy} className="h-16 w-full justify-start gap-4 rounded-none px-4 text-destructive" onClick={removeAccount}><Trash2 className="h-5 w-5" />Delete account</Button></div></section>

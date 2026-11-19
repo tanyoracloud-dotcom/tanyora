@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { site } from "@/lib/site";
+import { assertSubscriptionPurchaseAllowed } from "./subscriptions";
 
 const MIN_INR = 50;
 const MAX_INR = 100000;
@@ -11,6 +12,7 @@ export const createZapupiOrder = createServerFn({ method: "POST" })
   .inputValidator((data) =>
     z.object({ amount: z.number().min(MIN_INR).max(MAX_INR).optional(), plan: z.enum(["plus", "pro"]).optional() }).parse(data))
   .handler(async ({ data, context }) => {
+    assertSubscriptionPurchaseAllowed(data.plan);
     const { zapKey, zapupiPost } = await import("./zapupi.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { PREMIUM_PLANS } = await import("./premium");

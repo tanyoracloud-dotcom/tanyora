@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Pause new subscription purchases before server order creation; remove website/native plan and upgrade promotions, preserve historical payment reconciliation and ad code. Signed-in plans/profile/dashboard and mobile file-library navigation pass; purchase-gate and file-safety tests pass. VPS deployment and next APK remain pending; installed device not checked.
 - [x] Remove future referral signup bonuses on preview backend; preserve 10% view commission and existing balances, update website disclosures. Disposable PostgreSQL signup/attribution checks pass.
 - [x] Provide unique five-digit tanyora.com/r/code referral links; preserve old codes, email signup attribution and write-once authenticated Google attribution. Signed-in link/copy and mobile screen verified; database uniqueness/legacy/write-once tests pass.
 - [x] Change website account violet accents to blue; native/review styling untouched. Google enabled/configured on both backends; managed preview and owner-host OAuth paths preserved.

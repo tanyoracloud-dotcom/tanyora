@@ -48,7 +48,7 @@ export function HomeDashboard(p: Props) {
       <View pointerEvents="none" style={s.storageSheen} />
       <View style={s.storageHeader}>
         <View style={s.storageTitle}><Ionicons accessible={false} name="cloud-outline" size={25} color={t.text} /><Text style={s.sectionLabel}>Cloud Storage</Text></View>
-        <Pressable accessibilityRole="button" accessibilityLabel={`View profile, ${p.plan} plan`} onPress={p.onProfile} style={({ pressed }) => [s.plan, pressed && s.pressed]}><Ionicons accessible={false} name="ribbon-outline" size={16} color={t.gold} /><Text style={s.planLabel}>{p.plan} Plan</Text><Ionicons accessible={false} name="chevron-forward" size={16} color={t.primary} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="View profile" onPress={p.onProfile} style={({ pressed }) => [s.plan, pressed && s.pressed]}><Ionicons accessible={false} name="person-outline" size={16} color={t.primary} /><Text style={s.planLabel}>Profile</Text><Ionicons accessible={false} name="chevron-forward" size={16} color={t.primary} /></Pressable>
       </View>
       <Text style={s.sharingTitle}>Unlimited file sharing</Text>
       <Text style={s.capacity}>{p.used} stored</Text>

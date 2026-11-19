@@ -13,7 +13,6 @@ import { useFiles } from "../../lib/useFiles";
 import { Motion } from "../../components/Motion";
 import { useProfile } from "../../lib/useProfile";
 import { useAvatarUrl } from "../../lib/avatar";
-import { currentPlan } from "../../lib/account-rules";
 
 
 export default function ProfileScreen() {
@@ -23,7 +22,6 @@ export default function ProfileScreen() {
 
   const name = p?.display_name || (session?.user.user_metadata?.display_name as string) || "Tanyora user";
   const email = session?.user.email || p?.email || "";
-  const plan = currentPlan(p);
   const { files, loading: filesLoading, error: filesError, reload: reloadFiles } = useFiles();
   const avatarUrl = useAvatarUrl(session?.user);
 
@@ -62,7 +60,6 @@ export default function ProfileScreen() {
     </Pressable>
   );
   const summary: { label: string; value: string; icon: keyof typeof Ionicons.glyphMap; color: string; background: string }[] = [
-    { label: "Current Plan", value: `${plan.name} Plan`, icon: "ribbon-outline", color: theme.primary, background: theme.storage },
     { label: "File Sharing", value: "Unlimited", icon: "infinite-outline", color: theme.categories.image.foreground, background: theme.categories.image.background },
     { label: "Your Files", value: filesLoading || filesError ? "—" : `${files.length} Files`, icon: "folder-outline", color: theme.categories.video.foreground, background: theme.categories.video.background },
     { label: "Shared Links", value: filesLoading || filesError ? "—" : `${files.length} Links`, icon: "share-social-outline", color: theme.categories.audio.foreground, background: theme.categories.audio.background },
@@ -73,7 +70,7 @@ export default function ProfileScreen() {
         <View style={s.heading}><Text style={s.eyebrow}>ACCOUNT</Text><Text style={s.title}>Your <Text style={s.blue}>Profile</Text></Text><Text style={s.subtitle}>Manage your account, settings and support.</Text></View>
         <Motion><View style={s.profileCard}>
           <View style={s.avatarWrap}><View style={s.avatar}>{avatarUrl ? <Image source={{ uri: avatarUrl }} style={s.avatarImage} resizeMode="cover" /> : <Text style={s.avatarText}>{name.charAt(0).toUpperCase()}</Text>}</View><Pressable accessibilityRole="button" accessibilityLabel="Edit profile" onPress={() => router.push("/edit-profile")} style={s.avatarEdit}><Ionicons name="create-outline" size={19} color={theme.onPrimary} /></Pressable></View>
-          <View style={s.identity}><View style={s.plan}><Ionicons name="ribbon-outline" size={13} color={theme.gold} /><Text style={s.planText}>{plan.name} Plan</Text></View><Text style={s.name} numberOfLines={2}>{name}</Text><Text style={s.email} numberOfLines={2}>{email}</Text></View>
+          <View style={s.identity}><Text style={s.name} numberOfLines={2}>{name}</Text><Text style={s.email} numberOfLines={2}>{email}</Text></View>
         </View></Motion>
         <View style={s.summary}>{summary.map(item => <View key={item.label} style={s.summaryCard}><View style={[s.summaryIcon, { backgroundColor: item.background }]}><Ionicons name={item.icon} size={22} color={item.color} /></View><Text style={s.summaryValue}>{item.value}</Text><Text style={s.summaryLabel}>{item.label}</Text></View>)}</View>
         {error && <Pressable accessibilityRole="button" onPress={reload}><Text style={s.error}>{error}</Text></Pressable>}

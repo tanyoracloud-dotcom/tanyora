@@ -28,7 +28,6 @@ const nav = [
   { to: "/oc-bonus", label: "OC Bonus", icon: Gift },
   { to: "/referrals", label: "Referrals", icon: Users },
   { to: "/profile", label: "Profile", icon: User },
-  { to: "/plans", label: "Premium", icon: Crown },
   { to: "/support", label: "Support", icon: LifeBuoy },
 ] as const;
 // Inside the installed app, earnings features are replaced by Shared files.
@@ -96,7 +95,7 @@ function Shell() {
       <header className={`app-topbar ${app ? "" : "account-header"} relative sticky top-0 z-30 flex h-16 items-center border-b bg-card px-4 lg:hidden`}><Button size="icon" variant="ghost" className="h-12 w-12" aria-label="Open menu" onClick={() => setDrawer(true)}><Menu className="h-6 w-6" /></Button>{app ? <span className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-lg font-bold">{pathname === "/dashboard" ? "Tanyora" : title}</span> : <><div className="account-header-brand"><Brand /></div><div className="ml-auto flex items-center gap-3"><Button variant="ghost" size="icon" aria-label="Open profile" asChild className="rounded-full bg-primary/10 font-semibold text-primary"><Link to="/profile">{p?.display_name?.[0]?.toUpperCase() ?? "T"}</Link></Button></div></>}</header>
       <main id="account-main" className="app-main mx-auto max-w-6xl px-5 pb-32 pt-3 md:px-8 lg:px-10 lg:py-10"><Outlet /></main>
       {app && <nav aria-label="Bottom navigation" className="app-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-center border-t bg-card px-3 pt-2 lg:hidden">
-        {items.filter(n => n.to !== "/referrals" && n.to !== "/oc-bonus" && n.to !== "/plans" && n.to !== "/wallet").map((n, i) => <Link key={n.to} to={n.to} style={{ gridColumnStart: i < 2 ? i + 1 : i + 2, gridRowStart: 1 }} className="flex h-14 w-full select-none flex-col items-center justify-center gap-1 rounded-xl text-muted-foreground transition-colors duration-150 [-webkit-tap-highlight-color:transparent] data-[status=active]:text-primary"><n.icon className="h-6 w-6 shrink-0" strokeWidth={2} aria-hidden="true" /><span className="text-[11px] font-medium leading-none">{n.label}</span></Link>)}
+        {appNav.map((n, i) => <Link key={n.to} to={n.to} style={{ gridColumnStart: i < 2 ? i + 1 : i + 2, gridRowStart: 1 }} className="flex h-14 w-full select-none flex-col items-center justify-center gap-1 rounded-xl text-muted-foreground transition-colors duration-150 [-webkit-tap-highlight-color:transparent] data-[status=active]:text-primary"><n.icon className="h-6 w-6 shrink-0" strokeWidth={2} aria-hidden="true" /><span className="text-[11px] font-medium leading-none">{n.label}</span></Link>)}
         <Button type="button" size="icon" aria-label="Add files" onClick={() => setUpload(true)} className="absolute -top-2 left-1/2 h-14 w-14 -translate-x-1/2 rounded-full shadow-none active:bg-primary/90 [&_svg]:size-7"><Plus strokeWidth={2} aria-hidden="true" /></Button>
       </nav>}
     </div>

@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Application rules
+- Subscription purchase gating lives in src/lib/subscriptions.ts and runs before order creation; preserve historical payment reconciliation while sales are paused.
 - Referral links use a unique backend-generated short code alongside the legacy code; signup attribution is write-once and authenticated after OAuth, so existing links and referrers remain intact.
 - OAuth uses the managed helper for Cloud preview and the owner's existing provider on its deployed backend; public callbacks attach pending referrals before account navigation.
 - Isolate `/mobileapp` in `mobileapp-review/`; never import Expo or edit production for review. Subdirectories have their own `AGENTS.md`; read them before changing files there.

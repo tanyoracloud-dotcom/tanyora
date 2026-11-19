@@ -64,7 +64,6 @@ function Dashboard() {
       const pct = Math.min(100, Math.round((used / total) * 100));
       return <>
         <div className="flex items-center gap-4">
-          <Button variant="outline" size="sm" asChild className="order-first rounded-full border-primary/25 bg-card/70 text-primary"><Link to="/plans"><Sparkles className="h-3.5 w-3.5" />Go Ad Free</Link></Button>
           <div className="ml-auto flex items-center gap-3"><h2 className="font-semibold">Storage</h2><span className="grid h-11 w-11 place-items-center rounded-xl bg-card text-primary shadow-sm"><Cloud className="h-5 w-5" /></span></div>
         </div>
         <div className="app-storage-track mt-5 h-2 overflow-hidden rounded-full"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.max(pct, 2)}%` }} /></div>
