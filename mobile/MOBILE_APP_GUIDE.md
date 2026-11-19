@@ -18,3 +18,4 @@ npx eas build -p android --profile production   # AAB for Play Store
 ## Before release
 - Owner AdMob IDs are configured. Never click your own live ads during testing.
 - Keep the Android package name and signing key of the existing Play listing, and raise `versionCode`.
+- Release AABs must be built with R8/ProGuard enabled (see `expo-build-properties` in `app.json`) so Play's DEX obfuscation check passes.

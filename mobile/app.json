@@ -96,6 +96,14 @@
         {
           "iosUrlScheme": "com.googleusercontent.apps.238026155309-i0g1vi92j56k9qnbbd3ca2c0c3o4n9d2"
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableProguardInReleaseBuilds": true
+          }
+        }
       ]
     ],
     "experiments": {
