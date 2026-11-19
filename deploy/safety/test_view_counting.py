@@ -58,13 +58,13 @@ INSERT INTO files(id,slug,owner_id) VALUES ('10000000-0000-0000-0000-00000000000
     def test_repeat_open_counts_once_and_credits_once(self):
         self.record()
         self.record()
-        self.assertEqual(self.totals(), ["1", "0.003", "0.0003"])
+        self.assertEqual(self.totals(), ["1", "0.004", "0.0004"])
 
     def test_just_under_24_hours_is_not_counted(self):
         self.record()
         self.sql("UPDATE view_events SET counted_at=clock_timestamp()-interval '23 hours 59 minutes';")
         self.record()
-        self.assertEqual(self.totals(), ["1", "0.003", "0.0003"])
+        self.assertEqual(self.totals(), ["1", "0.004", "0.0004"])
 
     def test_24_hours_allows_one_new_count(self):
         self.record()
@@ -77,7 +77,7 @@ INSERT INTO files(id,slug,owner_id) VALUES ('10000000-0000-0000-0000-00000000000
         self.record()
         self.sql("UPDATE view_events SET day=current_date-1, counted_at=clock_timestamp()-interval '1 minute';")
         self.record()
-        self.assertEqual(self.totals(), ["1", "0.003", "0.0003"])
+        self.assertEqual(self.totals(), ["1", "0.004", "0.0004"])
 
     def test_other_files_and_other_viewers_are_independent(self):
         self.record()
@@ -88,7 +88,7 @@ INSERT INTO files(id,slug,owner_id) VALUES ('10000000-0000-0000-0000-00000000000
     def test_concurrent_opens_credit_once(self):
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
             list(executor.map(lambda _: self.record(), range(16)))
-        self.assertEqual(self.totals(), ["1", "0.003", "0.0003"])
+        self.assertEqual(self.totals(), ["1", "0.004", "0.0004"])
 
     def test_anonymous_and_unsafe_do_not_count(self):
         self.sql("SET request.jwt.claim.sub=''; SELECT record_view('file-a');")
