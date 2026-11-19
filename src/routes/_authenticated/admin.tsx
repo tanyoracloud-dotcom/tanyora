@@ -21,6 +21,7 @@ import { money, formatSize } from "@/lib/format";
 import { ReportsTab, useOpenReports } from "@/components/AdminReports";
 import { MessagesTab, useNewMessages } from "@/components/AdminMessages";
 import { AdminSafety } from "@/components/AdminSafety";
+import { AdminEarningPercent } from "@/components/EarningPercent";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => pageHead("Admin", "Tanyora admin panel.", undefined, true),
@@ -165,6 +166,7 @@ function Overview({ s, goto }: { s: Stats | undefined; goto: (t: Tab) => void })
           <Kpi loading={loading} icon={CheckCircle2} label="Total paid out" value={money(s?.paid_total ?? 0)} sub="All time" />
         </div>
       </section>
+      <AdminEarningPercent />
       <section className="grid gap-3 md:grid-cols-2">
         <div className="rounded-2xl border bg-card p-5">
           <p className="text-sm text-muted-foreground">Total outstanding liability</p>

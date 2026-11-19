@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useProfile } from "./route";
+import { EarningShareNotice } from "@/components/EarningPercent";
 import { money } from "@/lib/format";
 import { PAYOUT_METHODS, payoutMethod, type PayoutValue } from "@/lib/payouts";
 
@@ -80,6 +81,8 @@ function Earnings() {
     <div className="max-w-6xl">
       <h1 className="text-3xl font-bold">Earnings</h1>
       <p className="mt-1 text-muted-foreground">Your plan and payout history.</p>
+
+      <div className="mt-6"><EarningShareNotice /></div>
 
       <div className="mt-6 rounded-2xl border bg-card p-5">
         <div className="text-sm text-muted-foreground">Current balance</div>

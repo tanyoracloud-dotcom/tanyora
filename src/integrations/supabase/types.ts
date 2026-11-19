@@ -125,6 +125,24 @@ export type Database = {
         }
         Relationships: []
       }
+      payout_settings: {
+        Row: {
+          earning_percent: number
+          id: boolean
+          updated_at: string
+        }
+        Insert: {
+          earning_percent?: number
+          id?: boolean
+          updated_at?: string
+        }
+        Update: {
+          earning_percent?: number
+          id?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           balance: number
@@ -403,6 +421,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_set_earning_percent: {
+        Args: { _percent: number }
+        Returns: undefined
+      }
       admin_set_withdrawal: {
         Args: { _id: string; _note: string; _status: string }
         Returns: undefined
