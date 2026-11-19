@@ -7,6 +7,7 @@ import { useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Empty, Button } from "../../components/ui";
 import { FileCard } from "../../components/FileCard";
+import { InlineBanner } from "../../components/InlineBanner";
 import { useFiles } from "../../lib/useFiles";
 import { CATEGORIES } from "../../lib/files";
 import { libraryTheme as t } from "../../lib/library-theme";
@@ -60,9 +61,10 @@ export default function Files() {
         </ScrollView>
         <View style={s.sortBar}>{sorts.map(item => <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={`Sort by ${item.label}${sort === item.key ? ascending ? ", reversed" : ", default order" : ""}`} accessibilityState={{ selected: sort === item.key }} onPress={() => changeSort(item.key)} style={({ pressed }) => [s.sort, sort === item.key && s.sortOn, pressed && s.pressed]}><Ionicons name={item.icon} size={17} color={sort === item.key ? t.onPrimary : t.muted} /><Text style={[s.sortLabel, sort === item.key && s.sortLabelOn]}>{item.label}</Text>{sort === item.key && ascending && <Ionicons name="arrow-up" size={12} color={t.onPrimary} />}</Pressable>)}</View>
         {selectionMode && <View style={s.selectionBar}><Pressable accessibilityRole="button" accessibilityLabel="Exit selection" onPress={exitSelection} style={s.clear}><Ionicons name="close" size={24} color={t.primary} /></Pressable><Text accessibilityLiveRegion="polite" style={s.selectionText}>{selected.length} selected</Text><Pressable accessibilityRole="button" onPress={() => setSelected(list.map(f => f.id))} style={s.selectAll}><Text style={s.blue}>Select all</Text></Pressable></View>}
+        <InlineBanner />
         {error && <View style={s.error}><Text style={s.errorText}>{error}</Text><Button label="Try again" onPress={reload} variant="outline" /></View>}
       </View>}
-      renderItem={({ item }) => <FileCard file={item} onChange={reload} presentation="library" selectionMode={selectionMode} selected={selected.includes(item.id)} onToggleSelection={() => setSelected(ids => toggleSelected(ids, item.id))} onStartSelection={() => { setSelectionMode(true); setSelected(ids => ids.includes(item.id) ? ids : [...ids, item.id]); }} />}
+      renderItem={({ item, index }) => <><FileCard file={item} onChange={reload} presentation="library" selectionMode={selectionMode} selected={selected.includes(item.id)} onToggleSelection={() => setSelected(ids => toggleSelected(ids, item.id))} onStartSelection={() => { setSelectionMode(true); setSelected(ids => ids.includes(item.id) ? ids : [...ids, item.id]); }} />{index === 0 && <InlineBanner />}</>}
       ListFooterComponent={<View style={{ alignItems: "center", paddingTop: 16 }}><BannerAd unitId={ADS.banner} size={BannerAdSize.MEDIUM_RECTANGLE} /></View>}
       ItemSeparatorComponent={() => <View style={s.separator} />}
       ListEmptyComponent={<Empty icon="folder-open-outline" title={loading ? "Loading…" : "No files found"} />}

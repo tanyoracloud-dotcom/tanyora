@@ -7,6 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Button } from "../../components/ui";
 import { FileCard } from "../../components/FileCard";
+import { InlineBanner } from "../../components/InlineBanner";
 import { useFiles } from "../../lib/useFiles";
 import { libraryFiles } from "../../lib/library";
 import { sharedTheme as t } from "../../lib/shared-theme";
@@ -35,9 +36,10 @@ export default function Shared() {
         <Text style={s.subtitle}>Manage all the files you’ve shared with others.</Text>
         <View style={s.searchRow}><View style={s.search}><Ionicons name="search-outline" size={22} color={t.muted} /><TextInput accessibilityLabel="Search shared files" value={query} onChangeText={setQuery} placeholder="Search shared files..." placeholderTextColor={t.muted} style={s.input} />{query.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery("")} style={s.clear}><Ionicons name="close-circle" size={20} color={t.muted} /></Pressable>}</View><Pressable accessibilityRole="button" accessibilityLabel="Show all shared file types" onPress={() => { setKind("all"); categories.current?.scrollTo({ x: 0, animated: true }); }} style={({ pressed }) => [s.filter, pressed && s.pressed]}><Ionicons name="options-outline" size={24} color={t.muted} /></Pressable></View>
         <ScrollView ref={categories} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.categories}>{filters.map(c => { const colors = t.categories[c.kind]; const count = c.kind === "all" ? files.length : files.filter(f => f.file_type === c.kind).length; const active = kind === c.kind; return <Pressable key={c.kind} accessibilityRole="button" accessibilityLabel={`${c.label}, ${count} shared files`} accessibilityState={{ selected: active }} onPress={() => setKind(c.kind)} style={({ pressed }) => [s.category, active && s.categoryOn, pressed && s.pressed]}><View style={[s.categoryIcon, { backgroundColor: active ? t.primaryLight : colors?.background ?? t.storage }]}><Ionicons name={c.icon} size={20} color={active ? t.onPrimary : colors?.foreground ?? t.primary} /></View><View><Text style={[s.categoryLabel, active && s.onPrimary]}>{c.label}</Text><Text style={[s.count, active && s.onPrimary]}>{count}</Text></View></Pressable>; })}</ScrollView>
+        <InlineBanner />
         {error && <View style={s.error}><Text style={s.subtitle}>{error}</Text><Button label="Try again" onPress={reload} variant="outline" /></View>}
       </View>}
-      renderItem={({ item }) => <FileCard file={item} onChange={reload} presentation="shared" />}
+      renderItem={({ item, index }) => <><FileCard file={item} onChange={reload} presentation="shared" />{index === 0 && <InlineBanner />}</>}
       ListFooterComponent={<View style={{ alignItems: "center", paddingTop: 16 }}><BannerAd unitId={ADS.banner} size={BannerAdSize.MEDIUM_RECTANGLE} /></View>}
       ItemSeparatorComponent={() => <View style={s.separator} />}
       ListEmptyComponent={loading ? <Text style={s.emptyText}>Loading…</Text> : error ? null : files.length === 0 ? <View style={s.empty}><Image source={sharedFolders} resizeMode="contain" accessible={false} style={s.emptyArt} /><Text style={s.emptyTitle}>No shared links yet</Text><Text style={s.emptyText}>When you share a file, it will appear here.</Text><Button label="Share a File" icon="share-social-outline" onPress={() => router.push("/content")} /></View> : <View style={s.empty}><Ionicons name="search-outline" size={32} color={t.muted} /><Text style={s.emptyTitle}>No matching shared files</Text><Pressable accessibilityRole="button" onPress={() => { setQuery(""); setKind("all"); }} style={s.reset}><Text style={s.blue}>Clear filters</Text></Pressable></View>}
