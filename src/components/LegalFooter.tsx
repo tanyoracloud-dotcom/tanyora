@@ -8,6 +8,7 @@ const groups: { title: string; items: Item[] }[] = [
   { title: "Product", items: [
     { to: "/", label: "Home" }, { to: "/faq", label: "Help & FAQ" },
     { to: "/contact", label: "Contact support" }, { to: "/grievance", label: "Grievance redressal" },
+    { to: "/channels", label: "Channels" },
   ] },
   { title: "Legal", items: [
     { to: "/privacy", label: "Privacy Policy" }, { to: "/terms", label: "Terms of Service" },

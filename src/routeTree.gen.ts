@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AcceptableUseRouteImport } from './routes/acceptable-use'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ChannelsRouteImport } from './routes/channels'
 import { Route as ChildSafetyRouteImport } from './routes/child-safety'
 import { Route as CommunityGuidelinesRouteImport } from './routes/community-guidelines'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -63,6 +64,11 @@ const AcceptableUseRoute = AcceptableUseRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChannelsRoute = ChannelsRouteImport.update({
+  id: '/channels',
+  path: '/channels',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChildSafetyRoute = ChildSafetyRouteImport.update({
@@ -231,6 +237,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/acceptable-use': typeof AcceptableUseRoute
   '/auth': typeof AuthRoute
+  '/channels': typeof ChannelsRoute
   '/child-safety': typeof ChildSafetyRoute
   '/community-guidelines': typeof CommunityGuidelinesRoute
   '/contact': typeof ContactRoute
@@ -268,6 +275,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/acceptable-use': typeof AcceptableUseRoute
   '/auth': typeof AuthRoute
+  '/channels': typeof ChannelsRoute
   '/child-safety': typeof ChildSafetyRoute
   '/community-guidelines': typeof CommunityGuidelinesRoute
   '/contact': typeof ContactRoute
@@ -307,6 +315,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/acceptable-use': typeof AcceptableUseRoute
   '/auth': typeof AuthRoute
+  '/channels': typeof ChannelsRoute
   '/child-safety': typeof ChildSafetyRoute
   '/community-guidelines': typeof CommunityGuidelinesRoute
   '/contact': typeof ContactRoute
@@ -346,6 +355,7 @@ export interface FileRouteTypes {
     | '/'
     | '/acceptable-use'
     | '/auth'
+    | '/channels'
     | '/child-safety'
     | '/community-guidelines'
     | '/contact'
@@ -383,6 +393,7 @@ export interface FileRouteTypes {
     | '/'
     | '/acceptable-use'
     | '/auth'
+    | '/channels'
     | '/child-safety'
     | '/community-guidelines'
     | '/contact'
@@ -421,6 +432,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/acceptable-use'
     | '/auth'
+    | '/channels'
     | '/child-safety'
     | '/community-guidelines'
     | '/contact'
@@ -460,6 +472,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AcceptableUseRoute: typeof AcceptableUseRoute
   AuthRoute: typeof AuthRoute
+  ChannelsRoute: typeof ChannelsRoute
   ChildSafetyRoute: typeof ChildSafetyRoute
   CommunityGuidelinesRoute: typeof CommunityGuidelinesRoute
   ContactRoute: typeof ContactRoute
@@ -510,6 +523,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/channels': {
+      id: '/channels'
+      path: '/channels'
+      fullPath: '/channels'
+      preLoaderRoute: typeof ChannelsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/child-safety': {
@@ -777,6 +797,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AcceptableUseRoute: AcceptableUseRoute,
   AuthRoute: AuthRoute,
+  ChannelsRoute: ChannelsRoute,
   ChildSafetyRoute: ChildSafetyRoute,
   CommunityGuidelinesRoute: CommunityGuidelinesRoute,
   ContactRoute: ContactRoute,

@@ -4,7 +4,7 @@ import { useEffect, useState, type ComponentType } from "react";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import {
   Users, FileText, Eye, Wallet, Clock, CheckCircle2, ShieldAlert, Search, Trash2,
-  RefreshCw, LayoutDashboard, CreditCard, FolderOpen, Ban, ExternalLink, Copy, ArrowUpRight, Inbox, Flag,
+  RefreshCw, LayoutDashboard, CreditCard, FolderOpen, Ban, ExternalLink, Copy, ArrowUpRight, Inbox, Flag, Send,
 } from "lucide-react";
 import { toast } from "sonner";
 import { pageHead } from "@/lib/site";
@@ -22,6 +22,7 @@ import { ReportsTab, useOpenReports } from "@/components/AdminReports";
 import { MessagesTab, useNewMessages } from "@/components/AdminMessages";
 import { AdminSafety } from "@/components/AdminSafety";
 import { AdminEarningPercent } from "@/components/EarningPercent";
+import { ChannelsTab } from "@/components/AdminChannels";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => pageHead("Admin", "Tanyora admin panel.", undefined, true),
@@ -41,7 +42,7 @@ export function useIsAdmin() {
   });
 }
 
-type Tab = "overview" | "withdrawals" | "users" | "files" | "reports" | "messages" | "safety";
+type Tab = "overview" | "withdrawals" | "users" | "files" | "reports" | "messages" | "safety" | "channels";
 type Stats = { users: number; users_today: number; files: number; files_today: number; views: number; balance_total: number; paid_total: number; pending_count: number; pending_amount: number };
 
 const PAGE = 25;
@@ -93,6 +94,7 @@ function Admin() {
     { id: "safety", label: "Safety", icon: ShieldAlert },
     { id: "reports", label: "Reports", icon: Flag, badge: openReports },
     { id: "messages", label: "Messages", icon: Inbox, badge: newMessages },
+    { id: "channels", label: "Channels", icon: Send },
   ];
 
   return (
@@ -127,6 +129,7 @@ function Admin() {
         {tab === "safety" && <AdminSafety />}
         {tab === "reports" && <ReportsTab />}
         {tab === "messages" && <MessagesTab />}
+        {tab === "channels" && <ChannelsTab />}
       </div>
     </div>
   );

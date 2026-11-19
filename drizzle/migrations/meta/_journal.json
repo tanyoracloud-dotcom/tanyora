@@ -162,6 +162,20 @@
       "when": 1795079564002,
       "tag": "0022_random_referral_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795080274651,
+      "tag": "0023_channel_broadcast_center",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795080352825,
+      "tag": "0024_channel_settings_bot_choice",
+      "breakpoints": true
     }
   ]
 }

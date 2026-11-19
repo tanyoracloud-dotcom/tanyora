@@ -14,6 +14,69 @@ export type Database = {
   }
   public: {
     Tables: {
+      announcements: {
+        Row: {
+          body: string
+          channels: string[]
+          created_at: string
+          created_by: string | null
+          id: string
+          results: Json
+          status: string
+          title: string
+        }
+        Insert: {
+          body: string
+          channels?: string[]
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          results?: Json
+          status?: string
+          title?: string
+        }
+        Update: {
+          body?: string
+          channels?: string[]
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          results?: Json
+          status?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      channel_settings: {
+        Row: {
+          discord_channel_id: string
+          discord_join_url: string
+          id: boolean
+          telegram_bot: string
+          telegram_join_url: string
+          telegram_target: string
+          updated_at: string
+        }
+        Insert: {
+          discord_channel_id?: string
+          discord_join_url?: string
+          id?: boolean
+          telegram_bot?: string
+          telegram_join_url?: string
+          telegram_target?: string
+          updated_at?: string
+        }
+        Update: {
+          discord_channel_id?: string
+          discord_join_url?: string
+          id?: boolean
+          telegram_bot?: string
+          telegram_join_url?: string
+          telegram_target?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       contact_messages: {
         Row: {
           created_at: string
@@ -430,6 +493,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_set_channel_settings: {
+        Args: {
+          _discord_channel_id: string
+          _discord_join_url: string
+          _telegram_bot: string
+          _telegram_join_url: string
+          _telegram_target: string
+        }
+        Returns: undefined
+      }
       admin_set_earning_percent: {
         Args: { _percent: number }
         Returns: undefined
@@ -444,6 +517,7 @@ export type Database = {
         Returns: undefined
       }
       attach_signup_referral: { Args: { _code: string }; Returns: boolean }
+      channel_links: { Args: never; Returns: Json }
       claim_file_view: { Args: { _slug: string }; Returns: boolean }
       credit_zapupi_deposit: {
         Args: {
