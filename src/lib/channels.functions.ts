@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Database, Json } from "@/integrations/supabase/types";
 import {
   TELEGRAM_BOTS,
   botLabel,
@@ -16,17 +17,20 @@ import { site } from "@/lib/site";
 
 const GATEWAY = "https://connector-gateway.lovable.dev";
 
+type Ctx = { supabase: SupabaseClient<Database>; userId: string };
 type Delivery = { channel: string; status: string; via?: string; error?: string };
+type AnnouncementRow = Database["public"]["Tables"]["announcements"]["Row"];
+type Status = "sent" | "partial" | "failed";
 
 /** Publishable-key client for public reads only: no session, no secrets. */
 function publishableClient() {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
+  const url = process.env["SUPABASE_URL"];
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"] ?? process.env["SUPABASE_ANON_KEY"];
   if (!url || !key) throw new Error("The website database is not configured on this server.");
   const opaque = key.startsWith("sb_publishable_") || key.startsWith("sb_secret_");
-  return createClient(url, key, {
-    global: { headers: opaque ? { apikey: key } : { Authorization: `Bearer ${key}` } },
-    auth: { persistSession: false, autoRefreshToken: false },
+  return createClient<Database>(url, key, {
+    global: { headers: opaque ? { apikey: key } : { apikey: key, Authorization: `Bearer ${key}` } },
+    auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
   });
 }
 
@@ -37,29 +41,28 @@ function publishableClient() {
  */
 function telegramTokens(): Record<string, string | undefined> {
   return {
-    TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN,
-    TELEGRAM_PROFILE_BOT_TOKEN: process.env.TELEGRAM_PROFILE_BOT_TOKEN,
-    TELEGRAM_VIDEO_UPLOADER_BOT_TOKEN: process.env.TELEGRAM_VIDEO_UPLOADER_BOT_TOKEN,
-    TELEGRAM_OC_LINK_BOT_TOKEN: process.env.TELEGRAM_OC_LINK_BOT_TOKEN,
-    TELEGRAM_TERABOX_BOT_TOKEN: process.env.TELEGRAM_TERABOX_BOT_TOKEN,
-    TELEGRAM_DISK_BOT_TOKEN: process.env.TELEGRAM_DISK_BOT_TOKEN,
+    TELEGRAM_BOT_TOKEN: process.env["TELEGRAM_BOT_TOKEN"],
+    TELEGRAM_PROFILE_BOT_TOKEN: process.env["TELEGRAM_PROFILE_BOT_TOKEN"],
+    TELEGRAM_VIDEO_UPLOADER_BOT_TOKEN: process.env["TELEGRAM_VIDEO_UPLOADER_BOT_TOKEN"],
+    TELEGRAM_OC_LINK_BOT_TOKEN: process.env["TELEGRAM_OC_LINK_BOT_TOKEN"],
+    TELEGRAM_TERABOX_BOT_TOKEN: process.env["TELEGRAM_TERABOX_BOT_TOKEN"],
+    TELEGRAM_DISK_BOT_TOKEN: process.env["TELEGRAM_DISK_BOT_TOKEN"],
   };
 }
 
-async function postJson(url: string, headers: Record<string, string>, payload: unknown): Promise<string> {
+async function postJson(url: string, headers: Record<string, string>, payload: unknown): Promise<void> {
   const response = await fetch(url, { method: "POST", headers, body: JSON.stringify(payload) });
   const raw = await response.text();
   if (!response.ok) throw new Error(`Delivery failed [${response.status}]: ${raw}`);
   const body = JSON.parse(raw) as { ok?: boolean; description?: string };
   if (body.ok === false) throw new Error(`Delivery failed: ${body.description ?? "unknown error"}`);
-  return raw;
 }
 
 async function sendTelegram(text: string, target: string, botKey: string): Promise<string> {
   if (!text.trim() || !target) throw new Error("Telegram target is not configured.");
 
-  const apiKey = process.env.LOVABLE_API_KEY;
-  const connectionKey = process.env.TELEGRAM_API_KEY;
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  const connectionKey = process.env["TELEGRAM_API_KEY"];
   if (apiKey && connectionKey) {
     await postJson(`${GATEWAY}/telegram/sendMessage`, {
       Authorization: `Bearer ${apiKey}`,
@@ -84,8 +87,8 @@ async function sendTelegram(text: string, target: string, botKey: string): Promi
 async function sendDiscord(text: string, channelId: string): Promise<string> {
   if (!text.trim() || !channelId) throw new Error("Discord channel is not configured.");
 
-  const apiKey = process.env.LOVABLE_API_KEY;
-  const connectionKey = process.env.DISCORD_API_KEY;
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  const connectionKey = process.env["DISCORD_API_KEY"];
   if (apiKey && connectionKey) {
     await postJson(`${GATEWAY}/discord/channels/${channelId}/messages`, {
       Authorization: `Bearer ${apiKey}`,
@@ -95,7 +98,7 @@ async function sendDiscord(text: string, channelId: string): Promise<string> {
     return "Linked Discord connection";
   }
 
-  const botToken = process.env.DISCORD_BOT_TOKEN;
+  const botToken = process.env["DISCORD_BOT_TOKEN"];
   if (!botToken) throw new Error("Discord is not connected yet. Link the Discord connector, or set DISCORD_BOT_TOKEN on the server.");
 
   await postJson(`https://discord.com/api/v10/channels/${channelId}/messages`, {
@@ -105,23 +108,23 @@ async function sendDiscord(text: string, channelId: string): Promise<string> {
   return "Discord bot";
 }
 
-async function requireAdmin(context: { supabase: { rpc: (fn: string, args: object) => Promise<{ data: unknown }> }; userId: string }) {
-  const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+async function requireAdmin({ supabase, userId }: Ctx) {
+  const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
   if (!isAdmin) throw new Error("Forbidden");
 }
 
-async function readSettings(supabase: { from: (t: string) => { select: (c: string) => { maybeSingle: () => Promise<{ data: Record<string, unknown> | null }> } } }) {
+async function readSettings(supabase: SupabaseClient<Database>) {
   const { data } = await supabase.from("channel_settings").select("*").maybeSingle();
-  return data ?? {};
+  return data;
 }
 
-const channelRow = (row: Record<string, unknown> | null) => ({
-  title: String(row?.title ?? ''),
-  body: String(row?.body ?? ''),
-  channels: Array.isArray(row?.channels) ? (row!.channels as string[]) : [],
-  status: String(row?.status ?? 'failed'),
-  results: Array.isArray(row?.results) ? (row!.results as Delivery[]) : [],
-  createdAt: String(row?.created_at ?? ''),
+const channelRow = (row: AnnouncementRow) => ({
+  title: row.title,
+  body: row.body,
+  channels: row.channels,
+  status: row.status,
+  results: Array.isArray(row.results) ? (row.results as unknown as Delivery[]) : [],
+  createdAt: row.created_at,
 });
 
 export const channelStatus = createServerFn({ method: "GET" })
@@ -132,15 +135,15 @@ export const channelStatus = createServerFn({ method: "GET" })
     const tokens = telegramTokens();
     return {
       settings: {
-        telegramTarget: String(settings.telegram_target ?? ""),
-        telegramJoinUrl: String(settings.telegram_join_url ?? ""),
-        discordChannelId: String(settings.discord_channel_id ?? ""),
-        discordJoinUrl: String(settings.discord_join_url ?? ""),
-        telegramBot: String(settings.telegram_bot ?? ""),
+        telegramTarget: settings?.telegram_target ?? "",
+        telegramJoinUrl: settings?.telegram_join_url ?? "",
+        discordChannelId: settings?.discord_channel_id ?? "",
+        discordJoinUrl: settings?.discord_join_url ?? "",
+        telegramBot: settings?.telegram_bot ?? "",
       },
       availableBots: TELEGRAM_BOTS.filter((b) => tokens[b.key]).map((b) => ({ key: b.key, label: b.label })),
-      telegramConnected: Boolean(process.env.LOVABLE_API_KEY && process.env.TELEGRAM_API_KEY) || TELEGRAM_BOTS.some((b) => tokens[b.key]),
-      discordConnected: Boolean(process.env.LOVABLE_API_KEY && process.env.DISCORD_API_KEY) || Boolean(process.env.DISCORD_BOT_TOKEN),
+      telegramConnected: Boolean(process.env["LOVABLE_API_KEY"] && process.env["TELEGRAM_API_KEY"]) || TELEGRAM_BOTS.some((b) => tokens[b.key]),
+      discordConnected: Boolean(process.env["LOVABLE_API_KEY"] && process.env["DISCORD_API_KEY"]) || Boolean(process.env["DISCORD_BOT_TOKEN"]),
     };
   });
 
@@ -181,9 +184,9 @@ export const publishAnnouncement = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
     const settings = await readSettings(context.supabase);
-    const telegramTarget = String(settings.telegram_target ?? "");
-    const telegramBot = String(settings.telegram_bot ?? "");
-    const discordChannelId = String(settings.discord_channel_id ?? "");
+    const telegramTarget = settings?.telegram_target ?? "";
+    const telegramBot = settings?.telegram_bot ?? "";
+    const discordChannelId = settings?.discord_channel_id ?? "";
     if (data.channels.includes("telegram") && !validTelegramTarget(telegramTarget)) throw new Error("Set a Telegram target in channel settings first.");
     if (data.channels.includes("discord") && !validDiscordChannel(discordChannelId)) throw new Error("Set a Discord channel id in channel settings first.");
 
@@ -201,10 +204,14 @@ export const publishAnnouncement = createServerFn({ method: "POST" })
       catch (error) { results.push({ channel: "discord", status: "failed", error: (error as Error).message }); }
     }
 
-    const status = results.every((r) => r.status === "sent") ? "sent" : results.some((r) => r.status === "sent") ? "partial" : "failed";
+    const status: Status = results.every((r) => r.status === "sent") ? "sent" : results.some((r) => r.status === "sent") ? "partial" : "failed";
     const { error: insertError } = await context.supabase.from("announcements").insert({
-      title: data.title.trim(), body: data.body.trim(), channels: data.channels,
-      status, results, created_by: context.userId,
+      title: data.title.trim(),
+      body: data.body.trim(),
+      channels: data.channels,
+      status,
+      results: results as unknown as Json,
+      created_by: context.userId,
     });
     if (insertError) throw new Error(`Message was delivered but could not be logged: ${insertError.message}`);
     return { status, results };
@@ -214,14 +221,14 @@ export const listAnnouncements = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await requireAdmin(context);
-    const { data, error } = await supabaseQuery(context);
+    const { data, error } = await context.supabase
+      .from("announcements")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(20);
     if (error) throw new Error(error.message);
-    return (data ?? []).map((row: Record<string, unknown>) => channelRow(row));
+    return (data ?? []).map(channelRow);
   });
-
-async function supabaseQuery(context: { supabase: { from: (t: string) => { select: (c: string) => { order: (c: string, o: object) => { limit: (n: number) => Promise<{ data: Record<string, unknown>[] | null; error: { message: string } | null }> } } } } }) {
-  return context.supabase.from("announcements").select("*").order("created_at", { ascending: false }).limit(20);
-}
 
 /** Public /channels page: join links only, no destinations or tokens. */
 export const publicChannelLinks = createServerFn({ method: "GET" })
