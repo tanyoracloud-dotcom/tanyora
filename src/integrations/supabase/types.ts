@@ -159,6 +159,7 @@ export type Database = {
           referral_code: string
           referral_earnings: number
           referral_letter_code: string | null
+          referral_random_code: string | null
           referral_short_code: string | null
           referred_by: string | null
         }
@@ -177,6 +178,7 @@ export type Database = {
           referral_code?: string
           referral_earnings?: number
           referral_letter_code?: string | null
+          referral_random_code?: string | null
           referral_short_code?: string | null
           referred_by?: string | null
         }
@@ -195,6 +197,7 @@ export type Database = {
           referral_code?: string
           referral_earnings?: number
           referral_letter_code?: string | null
+          referral_random_code?: string | null
           referral_short_code?: string | null
           referred_by?: string | null
         }
@@ -468,6 +471,7 @@ export type Database = {
           name: string
         }[]
       }
+      next_random_referral_code: { Args: never; Returns: string }
       next_referral_letter_code: { Args: never; Returns: string }
       record_view: { Args: { _slug: string }; Returns: undefined }
       request_withdrawal: {
