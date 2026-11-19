@@ -1,9 +1,19 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { pageHead, site } from "@/lib/site";
-import { validReferralCode } from "@/lib/referrals";
+import { referralSignupUrl, validReferralCode } from "@/lib/referrals";
 
 export const Route = createFileRoute("/r/$code")({
-  ssr: false,
+  server: {
+    handlers: {
+      GET: ({ request, params }) => new Response(null, {
+        status: 302,
+        headers: {
+          Location: referralSignupUrl(request.url, params.code),
+          "Cache-Control": "no-store",
+        },
+      }),
+    },
+  },
   head: () => pageHead("Creator invitation", "Join Tanyora through a creator invitation.", undefined, true),
   beforeLoad: ({ params }) => {
     const ref = validReferralCode(params.code);
