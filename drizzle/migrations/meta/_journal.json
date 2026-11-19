@@ -204,6 +204,13 @@
       "when": 1795081729730,
       "tag": "0028_stable_telegram_api",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795096096514,
+      "tag": "0029_converted_link_95_5_split",
+      "breakpoints": true
     }
   ]
 }
