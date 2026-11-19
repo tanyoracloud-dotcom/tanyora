@@ -20,7 +20,7 @@ class TelegramRules(unittest.TestCase):
         with patch.object(telegram, 'db') as db, patch.object(telegram, 'upload') as upload:
             db.return_value.__enter__.return_value = conn
             result, done = telegram.process('upload', 1, {'message': {'chat': {'id': 123, 'type': 'private'}, 'from': {'id': 123}, 'video': {'file_id': 'test'}}}, None)
-            self.assertIn('Connect your account first', result); self.assertTrue(done); upload.assert_not_called()
+            self.assertIn('ACCOUNT NOT CONNECTED', result); self.assertTrue(done); upload.assert_not_called()
 
     def test_oversized_is_not_downloaded(self):
         with patch.object(telegram, 'api') as api:
@@ -48,6 +48,15 @@ class TelegramRules(unittest.TestCase):
         cur = MagicMock()
         self.assertFalse(telegram.pair(cur,123,'AbCdEfGhI'))
         cur.execute.assert_not_called()
+
+    def test_progress_card_shows_percent_and_eta(self):
+        card = telegram.progress_card('cloud', 5 * 1024**2, 10 * 1024**2, telegram.time.monotonic() - 5)
+        self.assertIn('50%', card); self.assertIn('Time left', card)
+
+    def test_link_keyboard_offers_copy_and_share(self):
+        rows = telegram.link_keyboard('x https://tanyora.com/s/abc123 y')['inline_keyboard']
+        self.assertEqual(rows[0][1]['copy_text']['text'], 'https://tanyora.com/s/abc123')
+        self.assertIn('t.me/share', rows[1][0]['url'])
 
 if __name__ == '__main__':
     unittest.main()

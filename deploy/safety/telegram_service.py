@@ -27,6 +27,74 @@ BOTS = {'profile': 'TELEGRAM_PROFILE_BOT_TOKEN', 'upload': 'TELEGRAM_VIDEO_UPLOA
 MAX_TELEGRAM_BYTES = 20 * 1024 * 1024
 WAKE = threading.Event()
 HTTP = threading.local()
+STATUS = {}  # (bot, update_id) -> Telegram status message id for live upload progress
+LINK = re.compile(r'https://tanyora\.com/s/[A-Za-z0-9_-]+')
+
+def bar(fraction):
+    filled = max(0, min(12, round(fraction * 12)))
+    return '▰' * filled + '▱' * (12 - filled)
+
+def clock(seconds):
+    seconds = max(0, int(seconds))
+    return '%ds' % seconds if seconds < 60 else '%dm %02ds' % divmod(seconds, 60)
+
+def progress_card(stage, done, total, started):
+    steps = [('download', 'Receiving from Telegram'), ('cloud', 'Uploading to secure cloud'), ('scan', 'Safety scan'), ('link', 'Generating share link')]
+    index = [k for k, _ in steps].index(stage)
+    lines = ['<b>TANYORA · VIDEO PROCESSING</b>', '']
+    for i, (_, label) in enumerate(steps):
+        lines.append(('✅ ' if i < index else '⏳ ' if i == index else '▫️ ') + label)
+    elapsed = max(time.monotonic() - started, 0.001)
+    if total:
+        fraction = done / total
+        speed = done / elapsed
+        eta = (total - done) / speed if speed > 0 else 0
+        lines += ['', '<code>%s</code>  <b>%d%%</b>' % (bar(fraction), fraction * 100),
+                  '%.1f / %.1f MB · %.1f MB/s' % (done / 1024**2, total / 1024**2, speed / 1024**2),
+                  'Time left  <b>~%s</b>' % clock(eta)]
+    else:
+        lines += ['', 'Elapsed  <b>%s</b>' % clock(elapsed)]
+    lines += ['', '<i>Keep this chat open — your link appears here automatically.</i>']
+    return '\n'.join(lines)
+
+def link_keyboard(text):
+    match = LINK.search(text or '')
+    rows = []
+    if match:
+        url = match.group(0)
+        rows.append([{'text': '🔗 Open link', 'url': url}, {'text': '📋 Copy link', 'copy_text': {'text': url}}])
+        rows.append([{'text': '📤 Share', 'url': 'https://t.me/share/url?url=' + url}])
+    rows.append([{'text': '📊 Dashboard', 'url': 'https://app.tanyora.com/dashboard'}, {'text': '🤖 Bot Info', 'url': 'https://app.tanyora.com/bot-info'}])
+    return {'inline_keyboard': rows}
+
+def code_links(text):
+    return LINK.sub(lambda m: '<code>' + m.group(0) + '</code>', text)
+
+class Progress:
+    def __init__(self, bot, chat_id, key):
+        self.bot, self.chat_id, self.key, self.last, self.started = bot, chat_id, key, 0, time.monotonic()
+    def __call__(self, stage, done=0, total=0, force=False):
+        now = time.monotonic()
+        if not force and now - self.last < 1.5:
+            return
+        self.last = now
+        text = progress_card(stage, done, total, self.started)
+        try:
+            if self.key in STATUS:
+                api(self.bot, 'editMessageText', {'chat_id': self.chat_id, 'message_id': STATUS[self.key], 'text': text, 'parse_mode': 'HTML'})
+            else:
+                STATUS[self.key] = api(self.bot, 'sendMessage', {'chat_id': self.chat_id, 'text': text, 'parse_mode': 'HTML'})['message_id']
+        except Exception:
+            pass  # progress is cosmetic; never fail the upload over it
+
+class CountingReader:
+    def __init__(self, source, callback, total):
+        self.source, self.callback, self.total, self.done = source, callback, total, 0
+    def read(self, n=-1):
+        block = self.source.read(n)
+        self.done += len(block)
+        self.callback('cloud', self.done, self.total)
+        return block
 
 def token(bot):
     return os.environ[BOTS[bot]]
@@ -106,15 +174,16 @@ def convert(cur, owner, slug):
         return 'This link is unavailable, expired or awaiting safety checks.'
     fid, original, name, kind, mime, size, path = row
     if str(original) == str(owner):
-        return 'This file already belongs to your account.\nhttps://tanyora.com/s/' + slug
+        return '<b>ℹ️ YOUR OWN FILE</b>\n\nThis file already belongs to your account.\n\nhttps://tanyora.com/s/' + slug
     cur.execute("SELECT slug FROM public.files WHERE owner_id=%s AND parent_file_id=%s AND source='converted' LIMIT 1", (owner, fid))
     existing = cur.fetchone()
     if existing:
-        return 'Your share link:\nhttps://tanyora.com/s/' + existing[0]
+        return '<b>🔁 ALREADY CONVERTED</b>\n\nThis link is already in your My Files.\n\n<b>Your share link</b>\nhttps://tanyora.com/s/' + existing[0]
     cur.execute("INSERT INTO public.files(owner_id,name,file_type,mime,size,storage_path,source,parent_file_id) VALUES(%s,%s,%s,%s,%s,%s,'converted',%s) RETURNING slug", (owner, name, kind, mime, size, path, fid))
-    return 'Your converted file is in My Files.\nhttps://tanyora.com/s/' + cur.fetchone()[0]
+    return '<b>✅ LINK CONVERTED</b>\n\nAdded to your My Files. You earn 95% of its counted views; the original owner receives 5%.\n\n<b>Your new share link</b>\nhttps://tanyora.com/s/' + cur.fetchone()[0]
 
-def upload(bot, update_id, owner, media):
+def upload(bot, update_id, owner, media, progress=None):
+    progress = progress or (lambda *a, **k: None)
     size = media.get('file_size', 0)
     if not isinstance(size, int) or not 0 < size <= MAX_TELEGRAM_BYTES:
         return None, 'Telegram uploads support videos up to 20 MB here. Use the Tanyora app or website for larger files.'
@@ -142,10 +211,13 @@ def upload(bot, update_id, owner, media):
                 if total > size or total > MAX_TELEGRAM_BYTES:
                     raise RuntimeError('Invalid video size')
                 temporary.write(chunk)
+                progress('download', total, size)
         if total != size:
             raise RuntimeError('Incomplete video download')
         temporary.seek(0)
-        drive_id = drive.upload(temporary, name, mime, size)
+        progress('cloud', 0, size, force=True)
+        drive_id = drive.upload(CountingReader(temporary, progress, size), name, mime, size)
+        progress('scan', force=True)
     try:
         with db() as conn, conn.cursor() as cur:
             if str(connected(cur, media['_telegram_id'])) != str(owner):
@@ -159,7 +231,7 @@ def upload(bot, update_id, owner, media):
         drive.delete(drive_id)
         raise
 
-def process(bot, update_id, payload, saved_file):
+def process(bot, update_id, payload, saved_file, progress=None):
     message = private_message(payload)
     if not message:
         return None, True
@@ -175,7 +247,7 @@ def process(bot, update_id, payload, saved_file):
             return '<b>TANYORA · '+{'profile':'PROFILE','upload':'VIDEO UPLOADER','oc':'OC CONVERTER'}[bot]+'</b>\n\n'+detail+'\n\n<b>Account connection</b>\nCopy your permanent key from Bot Info and send:\n<code>/api &lt;your key&gt;</code>\n\n/profile — Account overview\n/help — Bot commands', True
         owner = connected(cur, telegram_id)
         if not owner:
-            return 'Connect your account first: https://app.tanyora.com/bot-info', True
+            return '<b>🔐 ACCOUNT NOT CONNECTED</b>\n\nCopy your permanent key from Bot Info and send:\n<code>/api &lt;your key&gt;</code>', True
         if bot == 'profile' or command == '/profile':
             return profile(cur, owner), True
         if bot == 'oc':
@@ -186,7 +258,7 @@ def process(bot, update_id, payload, saved_file):
         if not media:
             return 'Send a video to upload it to your Tanyora account (up to 20 MB).', True
         media = {**media, '_telegram_id': telegram_id}
-        fid, error = (saved_file, None) if saved_file else upload(bot, update_id, owner, media)
+        fid, error = (saved_file, None) if saved_file else upload(bot, update_id, owner, media, progress)
         if error:
             return error, True
         with db() as conn, conn.cursor() as cur:
@@ -196,8 +268,10 @@ def process(bot, update_id, payload, saved_file):
             return 'File no longer available.', True
         slug, scan, ready = row
         if ready:
-            return 'Video uploaded to My Files on the app and website.\nhttps://tanyora.com/s/' + slug, True
+            return '<b>✅ VIDEO READY</b>\n\nSaved to My Files on the app and website.\n\n<b>Your share link</b>\nhttps://tanyora.com/s/' + slug + '\n\nTap the link to copy it, or use the buttons below.', True
         if scan in ('pending', 'scanning'):
+            if progress:
+                progress('scan')
             return None, False
         return 'Upload is in My Files, but sharing is blocked by safety checks. Check your website file status.', True
     return 'Use /help for available commands.', True
@@ -224,13 +298,24 @@ def worker(lane='commands'):
                 bot, update_id, payload, fid, result = row
                 try:
                     if result is None:
-                        result, done = process(bot, update_id, payload, fid)
+                        message = private_message(payload)
+                        progress = Progress(bot, message['chat']['id'], (bot, update_id)) if lane == 'media' and message else None
+                        if progress and (bot, update_id) not in STATUS:
+                            progress('download', 0, 0, force=True)
+                        result, done = process(bot, update_id, payload, fid, progress)
                         if not done:
                             cur.execute('UPDATE public.telegram_inbox SET updated_at=now() WHERE bot=%s AND update_id=%s', (bot, update_id)); lease.commit(); continue
                         cur.execute('UPDATE public.telegram_inbox SET result=%s WHERE bot=%s AND update_id=%s', (result, bot, update_id)); lease.commit()
                     message = private_message(payload)
                     if result and message:
-                        api(bot, 'sendMessage', {'chat_id': message['chat']['id'], 'text': result, 'parse_mode': 'HTML', 'link_preview_options': {'is_disabled': True}, 'reply_markup': {'inline_keyboard': [[{'text':'Account dashboard','url':'https://app.tanyora.com/dashboard'},{'text':'Bot Info','url':'https://app.tanyora.com/bot-info'}]]}})
+                        body = {'chat_id': message['chat']['id'], 'text': code_links(result), 'parse_mode': 'HTML', 'link_preview_options': {'is_disabled': True}, 'reply_markup': link_keyboard(result)}
+                        status = STATUS.pop((bot, update_id), None)
+                        try:
+                            if not status:
+                                raise LookupError
+                            api(bot, 'editMessageText', {**body, 'message_id': status})
+                        except Exception:
+                            api(bot, 'sendMessage', body)
                     cur.execute("UPDATE public.telegram_inbox SET state='done',payload='{}',updated_at=now() WHERE bot=%s AND update_id=%s", (bot, update_id))
                 except Exception:
                     # No provider URLs, message text, identities or credentials in logs.
