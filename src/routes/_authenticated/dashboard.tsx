@@ -1,8 +1,9 @@
 import { pageHead } from "@/lib/site";
-import { ViewStats } from "@/components/ViewStats";
+import { MetricCard } from "@/components/account/MetricCard";
+import { ActivityChart } from "@/components/account/ActivityChart";
 import { useInstalledApp } from "@/lib/app-mode";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Cloud, FileText, Film, Music, Image, ArrowUpRight, Wallet, Users, FolderOpen, Sparkles, Clock, CheckCircle2 } from "lucide-react";
+import { Cloud, FileText, Film, Music, Image, ArrowUpRight, Wallet, Users, FolderOpen, Sparkles, Clock, CheckCircle2, Upload, Eye } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { currentUserId } from "@/lib/session";
@@ -78,36 +79,24 @@ function Dashboard() {
   const views14 = trend.reduce((s, r) => s + r.views, 0);
   const earnings14 = (views14 / 1000) * 3;
   const stats = [
-    { icon: Clock, label: "On hold", hint: "Released after review", value: onHold, tone: "bg-amber-100 text-amber-600" },
-    { icon: Wallet, label: "Available to withdraw", hint: "Ready for payout", value: balance, tone: "bg-emerald-100 text-emerald-600" },
-    { icon: CheckCircle2, label: "Paid", hint: "Total paid out", value: paid, tone: "bg-blue-100 text-blue-600" },
-  ] as const;
-  return <div className="space-y-7">
-    <div><h1 className="text-2xl font-bold md:text-3xl">Hi, {p?.display_name ?? "there"}</h1><p className="mt-1 text-muted-foreground">Here's how your content is performing.</p></div>
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="font-semibold">Views + Referrals</h2>
-      <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">Both active</span>
+    { icon: Eye, label: "Views · last 14 days", value: views14.toLocaleString(), note: "Eligible activity on your shared links", tone: "primary" as const },
+    { icon: Wallet, label: "Available balance", value: money(balance), note: "Ready to request a withdrawal", tone: "success" as const },
+    { icon: Cloud, label: "Storage used", value: formatSize(used), note: "Total size of your files", tone: "document" as const },
+    { icon: FolderOpen, label: "Total files", value: files.length.toLocaleString(), note: "Your uploaded and converted files", tone: "audio" as const },
+  ];
+  const points = Array.from({ length: 14 }, (_, i) => {
+    const date = new Date(Date.now() - (13 - i) * 864e5);
+    const key = date.toISOString().slice(0, 10);
+    return { label: date.toLocaleDateString('en', { day: 'numeric', month: 'short' }), value: trend.filter(r => r.day === key).reduce((sum, r) => sum + r.views, 0) };
+  });
+  return <div className="space-y-6">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 sm:flex sm:justify-between"><div className="min-w-0"><h1 className="text-2xl font-bold">Welcome back!</h1><p className="mt-1 text-sm text-muted-foreground">Here's what's happening with your files.</p></div><span className="hidden rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-primary sm:block">Views + Referrals active</span></div>
+    <div className="flex gap-2"><Button asChild><Link to="/content" search={{ upload: "document" }}><Upload className="h-4 w-4" />Upload files</Link></Button><Button variant="outline" asChild><Link to="/content"><FolderOpen className="h-4 w-4" />My files</Link></Button></div>
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{stats.map(s => <MetricCard key={s.label} {...s} />)}</div>
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"><div className="min-w-0 space-y-6"><ActivityChart title="Views analytics" value={views14.toLocaleString()} points={points} /><ActivityChart title="View earnings analytics" value={money(earnings14)} points={points.map(p => ({ ...p, value: p.value * 3 / 1000 }))} money /></div>
+      <section className="min-w-0 border-t pt-5"><h2 className="text-base font-semibold">Storage management</h2><div className="my-5 grid grid-cols-[minmax(0,1fr)_auto] gap-3 text-sm"><span className="text-muted-foreground">Storage used</span><span className="font-semibold">{formatSize(used)}</span></div><div className="space-y-3">{categories.map(c => { const size = files.filter(f => f.file_type === c.kind).reduce((s, f) => s + Number(f.size ?? 0), 0); return <Button key={c.kind} variant="ghost" asChild className={`category-tile ${c.tone} h-auto w-full justify-start rounded-lg p-4`}><Link to="/content" search={{ kind: c.kind }}><span className="w-full"><span className="flex items-center gap-2 text-sm"><c.icon className="h-4 w-4" />{c.label}</span><span className="mt-2 flex justify-between text-sm"><strong>{formatSize(size)}</strong><span>{used ? ((size / used) * 100).toFixed(1) : '0.0'}%</span></span></span></Link></Button>; })}</div></section>
     </div>
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{stats.map(s => <div key={s.label} className="rounded-2xl border bg-card p-5 shadow-sm">
-      <div className="flex items-center gap-3"><span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${s.tone}`}><s.icon className="h-5 w-5" /></span><p className="text-sm font-medium text-muted-foreground">{s.label}</p></div>
-      <p className="mt-3 text-2xl font-bold">{money(s.value)}</p>
-      <p className="mt-0.5 text-xs text-muted-foreground">{s.hint}</p>
-    </div>)}</div>
-    <section className="rounded-2xl border bg-card p-5 shadow-sm">
-      <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Earnings trend</h2><span className="text-muted-foreground">$</span></div>
-      <div className="mt-4 border-b pb-6">
-        <p className="text-sm text-muted-foreground">View Trend</p>
-        <p className="mt-1 text-xl font-bold">{views14.toLocaleString()}</p>
-        {views14 === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No activity in this period yet.</p>}
-      </div>
-      <div className="mt-4">
-        <p className="text-sm text-muted-foreground">Earnings</p>
-        <p className="mt-1 text-xl font-bold">{money(earnings14)} <span className="text-sm font-normal text-muted-foreground">last 14 days</span></p>
-        {earnings14 === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No activity in this period yet.</p>}
-      </div>
-    </section>
-    <ViewStats />
-    <section><h2 className="mb-4 text-lg font-semibold">Categories</h2><div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{categories.map(c => <Button key={c.kind} variant="ghost" asChild className={`category-tile ${c.tone} h-auto items-start justify-start rounded-lg p-5`}><Link to="/content" search={{ kind: c.kind }}><span className="flex min-h-32 w-full flex-col items-start"><span className="mb-5 grid h-12 w-12 place-items-center rounded-lg bg-card/70"><c.icon className="h-6 w-6" /></span><span className="text-base font-semibold">{c.label}</span><span className="mt-1 text-sm">{files.filter(f => f.file_type === c.kind).length} files</span></span></Link></Button>)}</div></section>
+    <section className="border-t pt-5"><h2 className="mb-4 text-base font-semibold">Payout overview</h2><div className="grid gap-4 sm:grid-cols-3"><MetricCard icon={Clock} label="On hold" value={money(onHold)} note="Pending review" tone="audio" /><MetricCard icon={Wallet} label="Available to withdraw" value={money(balance)} note="Minimum withdrawal $5.00" tone="primary" /><MetricCard icon={CheckCircle2} label="Total paid" value={money(paid)} note="Completed payouts" tone="success" /></div></section>
     {recentSection}
     <Button variant="ghost" asChild className="h-14 w-full justify-between border-t"><Link to="/referrals"><span className="flex items-center gap-3"><Users className="h-5 w-5 text-primary" />Referrals</span><ArrowUpRight className="h-5 w-5" /></Link></Button>
   </div>;

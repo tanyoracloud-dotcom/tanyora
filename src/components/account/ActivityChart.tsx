@@ -1,5 +1,4 @@
 import { useId } from 'react';
-import { formatSize } from '@/lib/format';
 
 export function ActivityChart({ title, value, points, money = false }: {
   title: string; value: string; points: { label: string; value: number }[]; money?: boolean;
@@ -13,7 +12,7 @@ export function ActivityChart({ title, value, points, money = false }: {
       <title id={id}>{title}: {points.map(p => `${p.label}: ${money ? '$' : ''}${p.value}`).join(', ')}</title>
       {[0, 1, 2, 3].map(i => <g key={i}><line x1="36" x2="540" y1={30 + i * 45} y2={30 + i * 45} className="account-chart-grid" /><text x="28" y={34 + i * 45} textAnchor="end" className="account-chart-label">{money ? '$' : ''}{Number((max * (1 - i / 3)).toFixed(2))}</text></g>)}
       <polyline points={line} fill="none" className="account-chart-line" strokeWidth="2.5" strokeLinejoin="round" />
-      {points.filter((_, i) => i % 3 === 0 || i === points.length - 1).map(p => { const i = points.indexOf(p); return <text key={i} x={36 + i * (504 / Math.max(1, points.length - 1))} y="195" textAnchor="middle" className="account-chart-label">{p.label}</text>; })}
+      {points.filter((_, i) => i % 4 === 0 || i === points.length - 1).map(p => { const i = points.indexOf(p); return <text key={i} x={36 + i * (504 / Math.max(1, points.length - 1))} y="195" textAnchor="middle" className="account-chart-label">{p.label}</text>; })}
     </svg>
   </section>;
 }

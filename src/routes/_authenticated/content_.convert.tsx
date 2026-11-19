@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Link2, Loader2, Copy, Film, Music, FileText, Image as ImageIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { formatSize, formatFileDate } from "@/lib/format";
 
@@ -84,7 +85,8 @@ function ConvertLink() {
       </div>
 
       <div className="mt-4 flex flex-col gap-2 rounded-2xl border bg-card p-3 shadow-sm sm:flex-row">
-        <input
+        <Input
+          aria-label="Tanyora share link"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") convert(); }}

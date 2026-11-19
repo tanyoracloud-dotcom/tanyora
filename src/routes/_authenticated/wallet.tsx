@@ -90,7 +90,7 @@ function WalletPage() {
   const bal = Number(p?.balance ?? 0);
 
   return (
-    <div className="mx-auto w-full max-w-3xl p-4 pb-24 lg:p-8">
+    <div className="mx-auto w-full max-w-3xl">
       <h1 className="text-2xl font-bold sm:text-3xl">Wallet</h1>
       <p className="mt-1 text-sm text-muted-foreground">Add money instantly with UPI and use it across Tanyora.</p>
 
@@ -113,14 +113,14 @@ function WalletPage() {
 
         <div className="mt-4 flex flex-wrap gap-2">
           {QUICK.map((q) => (
-            <button
+            <Button variant="outline"
               key={q}
               type="button"
               onClick={() => setAmount(String(q))}
               className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${Number(amount) === q ? "border-primary bg-primary/10 text-primary" : "bg-background text-foreground/80 active:bg-accent"}`}
             >
               ₹{q.toLocaleString("en-IN")}
-            </button>
+            </Button>
           ))}
         </div>
 

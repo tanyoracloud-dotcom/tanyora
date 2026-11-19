@@ -71,8 +71,8 @@ function Earnings() {
     { icon: Users, label: "Referrals", value: refEarn, to: "/referrals" as const },
   ];
   const stats = [
-    { icon: Clock, label: "On hold", value: pendingAmt, note: "Pending admin review", tone: "bg-amber-500/10 text-amber-500" },
-    { icon: Wallet, label: "Available to withdraw", value: bal, tone: "bg-emerald-500/10 text-emerald-600" },
+    { icon: Clock, label: "On hold", value: pendingAmt, note: "Pending admin review", tone: "bg-file-audio/10 text-file-audio" },
+    { icon: Wallet, label: "Available to withdraw", value: bal, tone: "bg-success/10 text-success" },
     { icon: CheckCircle2, label: "Paid", value: Number(p?.paid_total ?? 0), tone: "bg-primary/10 text-primary" },
   ];
 
@@ -141,7 +141,7 @@ function Earnings() {
         </div>
       ) : (
         <div className="mt-3 divide-y rounded-2xl border bg-card">
-          {wd!.map((w) => (
+          {(wd ?? []).map((w) => (
             <div key={w.id} className="flex items-center justify-between gap-4 p-4 text-sm">
               <div>
                 <div className="font-semibold">{money(Number(w.amount))} · {payoutMethod(w.method)?.label ?? w.method.toUpperCase()}</div>
@@ -171,8 +171,8 @@ function Earnings() {
               <span className="mb-1.5 block text-sm font-medium">Payout method</span>
               <div role="radiogroup" aria-label="Payout method" className="grid grid-cols-2 gap-2">
                 {PAYOUT_METHODS.map((o) => (
-                  <button key={o.value} type="button" role="radio" aria-checked={method === o.value} onClick={() => setMethod(o.value)}
-                    className={`h-11 rounded-xl border text-sm font-semibold transition-colors ${method === o.value ? "border-primary bg-primary/10 text-primary" : "bg-background text-muted-foreground"}`}>{o.label}</button>
+                  <Button variant="outline" key={o.value} type="button" role="radio" aria-checked={method === o.value} onClick={() => setMethod(o.value)}
+                    className={`h-11 rounded-xl border text-sm font-semibold transition-colors ${method === o.value ? "border-primary bg-primary/10 text-primary" : "bg-background text-muted-foreground"}`}>{o.label}</Button>
                 ))}
               </div>
             </div>

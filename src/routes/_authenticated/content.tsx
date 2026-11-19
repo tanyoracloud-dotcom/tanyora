@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Copy, Trash2, Film, Music, FileText, Link2, Image as ImageIcon, FolderOpen, Upload, MoreVertical, Share2, Info, Pencil, Clock, Eye, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { fileKind, formatSize, formatFileDate } from "@/lib/format";
@@ -162,7 +163,7 @@ function Content() {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <div className="hidden items-center justify-between lg:flex">
+      <div className={app ? "hidden items-center justify-between lg:flex" : "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 sm:flex sm:justify-between"}>
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{app ? "My Files" : "My Content"}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{app ? "Your uploaded files." : "Manage your uploads. Sharing becomes available after a complete safety check."}</p>
@@ -174,7 +175,7 @@ function Content() {
           <Button size="sm" className="rounded-lg">All Content</Button>
           <Button variant="ghost" size="sm" asChild className="rounded-lg"><Link to="/content/convert">Convert Link</Link></Button>
         </div>
-        <div className="mt-4 rounded-2xl border bg-card p-3 shadow-sm">
+        <div className="mt-5 border-y py-5">
           <Button className="gap-2" onClick={() => input.current?.click()} disabled={!!uploading}><Upload className="h-4 w-4" />Upload files</Button>
           {uploading && (
             <div role="status" aria-live="polite" className="mt-3 rounded-xl border px-4 py-3">
@@ -190,11 +191,11 @@ function Content() {
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by file name" className="h-11 w-full rounded-xl border bg-card pl-10 pr-4 text-sm shadow-sm outline-none focus:ring-2 focus:ring-ring" />
+            <Input aria-label="Search files" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by file name" className="h-11 w-full rounded-xl border bg-card pl-10 pr-4 text-sm shadow-sm outline-none focus:ring-2 focus:ring-ring" />
           </div>
           <div className="flex w-fit rounded-xl border bg-card p-1 shadow-sm">
             {(["all", "original", "converted"] as const).map((s) => (
-              <button key={s} type="button" onClick={() => setSourceFilter(s)} className={`rounded-lg px-3.5 py-1.5 text-sm font-medium capitalize transition-colors ${sourceFilter === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{s === "all" ? "All" : s}</button>
+              <Button variant="ghost" size="sm" key={s} type="button" aria-pressed={sourceFilter === s} onClick={() => setSourceFilter(s)} className={`rounded-lg px-3.5 py-1.5 text-sm font-medium capitalize transition-colors ${sourceFilter === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{s === "all" ? "All" : s}</Button>
             ))}
           </div>
         </div>
@@ -223,10 +224,10 @@ function Content() {
 
       {/* File list — TeraBox-style cards */}
       {isError ? <div role="alert" className="py-8 text-center"><p>Could not load your files.</p><Button variant="outline" className="mt-3" onClick={() => void refetch()}>Try again</Button></div> : isPending ? <p role="status" className="py-8 text-center text-muted-foreground">Loading your files…</p> : shown.length === 0 ? (
-        <div className="mt-1 rounded-2xl border bg-card px-6 py-14 text-center shadow-sm">
+        <div className={app ? "mt-1 rounded-2xl border bg-card px-6 py-14 text-center shadow-sm" : "mt-6 border-t px-6 py-14 text-center"}>
           <span className="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-primary/10"><FolderOpen className="h-8 w-8 text-primary" /></span>
           <p className="mt-5 text-[15px] font-semibold">Your folder is empty</p>
-          <p className="mx-auto mt-1.5 max-w-xs text-sm leading-relaxed text-muted-foreground">Tap the + button below to upload your first video, photo or document. Once it's here, tap the ⋮ menu to copy its share link.</p>
+          <p className="mx-auto mt-1.5 max-w-xs text-sm leading-relaxed text-muted-foreground">{app ? "Tap the + button below to upload your first video, photo or document. Once it's here, tap the ⋮ menu to copy its share link." : "Your uploaded files will appear here."}</p>
         </div>
       ) : (
         <div className="mt-1 space-y-2.5">
@@ -269,7 +270,7 @@ function Content() {
 
       {/* File actions — bottom sheet */}
       <Sheet open={!!active} onOpenChange={(o) => { if (!o) { setActive(null); setRenaming(false); setPickingExpiry(false); setShowingDetails(false); } }}>
-        <SheetContent side="bottom" className="rounded-t-3xl px-2 pb-8 pt-3">
+        <SheetContent side="bottom" className={`${app ? "" : "account-web"} rounded-t-3xl px-2 pb-8 pt-3`}>
           {active && (
             <>
               <SheetHeader className="px-4 pb-2">

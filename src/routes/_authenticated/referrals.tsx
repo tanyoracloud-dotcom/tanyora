@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useProfile } from "./route";
 import { money } from "@/lib/format";
 import { currentUserId } from "@/lib/session";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/referrals")({
   head: () => pageHead("Referrals", "Invite friends and earn.", undefined, true),
@@ -41,20 +42,20 @@ function Referrals() {
   const onHold = wd.filter(w => w.status === "pending" || w.status === "approved").reduce((s, w) => s + Number(w.amount), 0);
 
   const cards = [
-    { icon: Wallet, label: "Total earnings", value: money(Number(p?.referral_earnings ?? 0)), tone: "bg-emerald-500/10 text-emerald-600" },
-    { icon: CalendarDays, label: "Yesterday's earnings", value: money(sumDay(yesterday)), tone: "bg-amber-500/10 text-amber-500" },
+    { icon: Wallet, label: "Total earnings", value: money(Number(p?.referral_earnings ?? 0)), tone: "bg-success/10 text-success" },
+    { icon: CalendarDays, label: "Yesterday's earnings", value: money(sumDay(yesterday)), tone: "bg-file-audio/10 text-file-audio" },
     { icon: Users, label: "Successfully invited", value: String(people.length), note: joinedToday ? `+${joinedToday} today` : undefined, tone: "bg-primary/10 text-primary" },
   ];
   const status = [
-    { icon: Clock, label: "On hold", value: money(onHold), note: "Pending admin review", tone: "bg-amber-500/10 text-amber-500" },
-    { icon: Wallet, label: "Available to withdraw", value: money(Number(p?.balance ?? 0)), tone: "bg-emerald-500/10 text-emerald-600" },
+    { icon: Clock, label: "On hold", value: money(onHold), note: "Pending admin review", tone: "bg-file-audio/10 text-file-audio" },
+    { icon: Wallet, label: "Available to withdraw", value: money(Number(p?.balance ?? 0)), tone: "bg-success/10 text-success" },
     { icon: CheckCircle2, label: "Paid", value: money(Number(p?.paid_total ?? 0)), tone: "bg-primary/10 text-primary" },
   ];
   type StatT = { icon: typeof Wallet; label: string; value: string; note?: string | undefined; tone: string };
   const Stat = ({ c }: { c: StatT }) => (
     <div className="flex gap-4 rounded-2xl border bg-card p-5">
       <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${c.tone}`}><c.icon className="h-5 w-5" /></span>
-      <div><div className="text-sm text-muted-foreground">{c.label}</div><div className="text-2xl font-bold">{c.value}</div>{c.note && <div className="text-sm text-muted-foreground">{c.note}</div>}</div>
+      <div className="min-w-0"><div className="text-sm text-muted-foreground">{c.label}</div><div className="text-2xl font-bold">{c.value}</div>{c.note && <div className="text-sm text-muted-foreground">{c.note}</div>}</div>
     </div>
   );
 
@@ -72,7 +73,7 @@ function Referrals() {
         </div>
         <div className="mt-4 flex items-center gap-2 rounded-xl bg-muted px-4 py-3">
           <code className="min-w-0 flex-1 truncate font-mono text-sm">{link}</code>
-          <button aria-label="Copy referral link" className="rounded-lg p-2 text-muted-foreground hover:bg-background hover:text-foreground" onClick={() => { navigator.clipboard.writeText(link); toast.success("Link copied"); }}><Copy className="h-4 w-4" /></button>
+          <Button variant="ghost" size="icon" aria-label="Copy referral link" className="shrink-0 text-primary" onClick={() => { navigator.clipboard.writeText(link); toast.success("Link copied"); }}><Copy className="h-4 w-4" /></Button>
         </div>
       </div>
 

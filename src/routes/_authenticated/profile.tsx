@@ -97,13 +97,22 @@ function Profile() {
 
   if (!app) {
     return <div className="mx-auto max-w-2xl space-y-6">
-      <section className="app-hero-card relative rounded-2xl px-5 pb-8 pt-10 text-center text-primary-foreground">
-        <Button size="icon" variant="ghost" aria-label="Edit profile" onClick={() => setEditing(true)} className="absolute right-4 top-4 text-primary-foreground hover:bg-primary-foreground/20"><Pencil className="h-5 w-5" /></Button>
-        <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-primary-foreground/20 text-3xl font-semibold">{initial}</span>
+      <div><h1 className="text-2xl font-bold">Account settings</h1><p className="mt-1 text-sm text-muted-foreground">Manage your profile and account.</p></div>
+      <section className="account-profile relative rounded-lg px-5 pb-7 pt-8 text-center">
+        <Button size="icon" variant="ghost" aria-label="Edit profile" onClick={() => setEditing(true)} className="account-profile-edit absolute right-4 top-4"><Pencil className="h-5 w-5" /></Button>
+        <span className="account-profile-avatar mx-auto grid h-16 w-16 place-items-center rounded-full text-2xl font-semibold">{initial}</span>
         <h2 className="mt-4 truncate text-xl font-semibold">{p?.display_name ?? "Your account"}</h2>
-        <p className="mt-1 truncate text-sm text-primary-foreground/90">{p?.email}</p>
-        <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/20 px-3 py-1 text-xs font-semibold"><BadgeCheck className="h-3.5 w-3.5" />Verified</span>
+        <p className="account-profile-email mt-1 truncate text-sm">{p?.email}</p>
       </section>
+
+      <MenuList items={[
+        { title: "Edit profile", sub: "Update your display name", icon: Pencil, action: () => setEditing(true) },
+        { to: "/plans", title: "Premium plans", sub: "Manage your subscription", icon: Crown },
+        { to: "/referrals", title: "Referrals", sub: "Your invitations and commissions", icon: Users },
+        { to: "/support", title: "Help & support", sub: "Contact the Tanyora team", icon: HelpCircle },
+        { to: "/privacy", title: "Privacy policy", sub: "How your data is handled", icon: ShieldCheck },
+        { to: "/terms", title: "Terms of service", sub: "Service terms and policies", icon: Info },
+      ]} />
 
       <section className="divide-y overflow-hidden rounded-2xl border bg-card">
         <div className="flex items-center gap-4 px-5 py-4">

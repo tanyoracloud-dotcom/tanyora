@@ -35,7 +35,7 @@ export function ContactForm() {
 
   const field = "block space-y-1.5 text-sm font-medium text-foreground";
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-3xl border bg-card p-6 shadow-sm sm:p-8">
+    <form onSubmit={submit} className="account-form space-y-4 rounded-3xl border bg-card p-6 shadow-sm sm:p-8">
       <div>
         <h2 className="!mt-0 text-xl font-semibold text-foreground">Send us a message</h2>
         <p className="mt-1">Have a question or need help? Fill in the form and we will get back to you.</p>

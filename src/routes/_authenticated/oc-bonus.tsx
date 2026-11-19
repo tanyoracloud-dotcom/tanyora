@@ -31,8 +31,8 @@ function OcBonus() {
   const recentViews = recent.reduce((s, r) => s + r.views, 0);
 
   const stats = [
-    { icon: Wallet, label: "Total bonus earned", value: money(total), note: "Added to your available balance", tone: "bg-emerald-500/10 text-emerald-600" },
-    { icon: CalendarDays, label: `Last ${DAYS} days`, value: money(recentAmt), tone: "bg-amber-500/10 text-amber-500" },
+    { icon: Wallet, label: "Total bonus earned", value: money(total), note: "Added to your available balance", tone: "bg-success/10 text-success" },
+    { icon: CalendarDays, label: `Last ${DAYS} days`, value: money(recentAmt), tone: "bg-file-audio/10 text-file-audio" },
     { icon: Eye, label: "Bonus-earning views", value: recentViews.toLocaleString(), note: `Last ${DAYS} days`, tone: "bg-primary/10 text-primary" },
   ];
 
