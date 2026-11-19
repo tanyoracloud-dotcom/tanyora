@@ -344,6 +344,32 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_api_keys: {
+        Row: {
+          api_key: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          api_key: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          api_key?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_api_keys_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       telegram_deliveries: {
         Row: {
           attempts: number
@@ -680,6 +706,7 @@ export type Database = {
         Returns: undefined
       }
       switch_plan: { Args: { _plan: string }; Returns: undefined }
+      telegram_api_key: { Args: never; Returns: string }
     }
     Enums: {
       app_role: "admin" | "user"

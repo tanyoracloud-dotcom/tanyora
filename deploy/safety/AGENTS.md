@@ -1,3 +1,4 @@
 # Telegram workflows
-- Telegram webhooks verify a bot-specific secret before durable queuing; account pairing is private-chat-only, short-lived and single-use, with server-derived ownership.
+- Telegram webhooks verify a bot-specific secret before durable queuing; stable owner-only API credentials link private chats without silently taking another Telegram identity's binding. Legacy single-use codes remain compatible.
+- Telegram command and media workers use separate lanes and per-update advisory locks with explicitly closed connections so slow uploads cannot block profile replies or leak database sessions.
 - Telegram uploads reuse private Drive mappings and the existing scanner; return links only after file_is_shareable passes, never bypass failed scans or report holds.

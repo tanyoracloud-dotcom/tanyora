@@ -8,14 +8,25 @@ import tempfile
 import threading
 import time
 import uuid
+import html
+from contextlib import contextmanager, closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 import requests
 import drive_provider as drive
-from service import db
+from service import db as open_db
+
+@contextmanager
+def db():
+    # psycopg2's transaction context commits but does not close a connection.
+    with closing(open_db()) as conn:
+        with conn:
+            yield conn
 
 BOTS = {'profile': 'TELEGRAM_PROFILE_BOT_TOKEN', 'upload': 'TELEGRAM_VIDEO_UPLOADER_BOT_TOKEN', 'oc': 'TELEGRAM_OC_LINK_BOT_TOKEN'}
 MAX_TELEGRAM_BYTES = 20 * 1024 * 1024
+WAKE = threading.Event()
+HTTP = threading.local()
 
 def token(bot):
     return os.environ[BOTS[bot]]
@@ -24,7 +35,9 @@ def webhook_secret(bot):
     return hashlib.sha256(('tanyora-telegram-webhook:' + token(bot)).encode()).hexdigest()
 
 def api(bot, method, data):
-    response = requests.post('https://api.telegram.org/bot' + token(bot) + '/' + method, json=data, timeout=(10, 60))
+    if not hasattr(HTTP, 'session'):
+        HTTP.session = requests.Session()
+    response = HTTP.session.post('https://api.telegram.org/bot' + token(bot) + '/' + method, json=data, timeout=(5, 30))
     try:
         body = response.json()
         if not response.ok or not body.get('ok'):
@@ -56,13 +69,21 @@ def connected(cur, telegram_id):
     return row[0] if row else None
 
 def pair(cur, telegram_id, code):
-    if not re.fullmatch(r'[a-f0-9]{32}', code):
+    stable = bool(re.fullmatch(r'[A-Za-z]{15}', code))
+    if not stable and not re.fullmatch(r'[a-f0-9]{32}', code):
         return False
-    cur.execute('DELETE FROM public.telegram_pairing WHERE code_hash=%s AND expires_at>now() RETURNING user_id', (hashlib.sha256(code.encode()).hexdigest(),))
+    if stable:
+        cur.execute('SELECT k.user_id FROM public.telegram_api_keys k JOIN public.profiles p ON p.id=k.user_id WHERE api_key=%s AND NOT p.blocked', (code,))
+    else:
+        cur.execute('DELETE FROM public.telegram_pairing WHERE code_hash=%s AND expires_at>now() RETURNING user_id', (hashlib.sha256(code.encode()).hexdigest(),))
     row = cur.fetchone()
     if not row:
         return False
-    # A new, verified pairing revokes previous bindings on either side.
+    cur.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,3199))', (str(row[0]),))
+    cur.execute('SELECT telegram_id FROM public.telegram_accounts WHERE user_id=%s', (row[0],))
+    existing = cur.fetchone()
+    if existing and existing[0] != telegram_id:
+        return False
     cur.execute('DELETE FROM public.telegram_accounts WHERE user_id=%s OR telegram_id=%s', (row[0], telegram_id))
     cur.execute('INSERT INTO public.telegram_accounts(telegram_id,user_id) VALUES(%s,%s)', (telegram_id, row[0]))
     return True
@@ -76,7 +97,7 @@ def profile(cur, owner):
     percent = cur.fetchone()[0]
     cur.execute('SELECT count(*) FROM public.profiles WHERE referred_by=%s', (owner,))
     referrals = cur.fetchone()[0]
-    return ('Tanyora • %s\nFiles: %s\nStored: %.1f MB\nCounted views: %s (%s%% of eligible views)\nReferrals: %s\nReferral commission: $%.4f\nBalance: $%.4f\nReferral link: https://tanyora.com/r/%s\nNo signup bonus. Commission: 10%%.' % (name or 'Your account', files, size / 1024**2, int(raw_views * percent / 100), percent, referrals, commission, balance, code))
+    return ('<b>TANYORA · ACCOUNT OVERVIEW</b>\n%s\n\n<b>Library</b>\nFiles  <b>%s</b>\nStorage  <b>%.1f MB</b>\nCounted views  <b>%s</b>\nEligible view share  %s%%\n\n<b>Referrals &amp; earnings</b>\nReferrals  <b>%s</b>\nCommission  <b>$%.4f</b>\nBalance  <b>$%.4f</b>\n\n<b>Your referral link</b>\nhttps://tanyora.com/r/%s\n\n10%% referral commission · No signup bonus' % (html.escape(name or 'Your account'), files, size / 1024**2, int(raw_views * percent / 100), percent, referrals, commission, balance, html.escape(code)))
 
 def convert(cur, owner, slug):
     cur.execute('SELECT id,owner_id,name,file_type,mime,size,storage_path FROM public.files WHERE slug=%s AND public.file_is_shareable(id) FOR UPDATE', (slug,))
@@ -148,15 +169,13 @@ def process(bot, update_id, payload, saved_file):
     command = command.split('@')[0].lower()
     with db() as conn, conn.cursor() as cur:
         if command == '/api':
-            return ('Account connected. All official Tanyora bots now use this account. Use /profile, send a video to Video Uploader, or send a Tanyora link to OC Converter.' if pair(cur, telegram_id, argument.strip()) else 'Code invalid or expired. Create a new connection code in website Bot Info.'), True
+            return ('<b>ACCOUNT CONNECTED</b>\n\nYour account is ready across all official Tanyora bots.\n\n/profile — Account overview\nVideo Uploader — Send your video\nOC Converter — Send a Tanyora link' if pair(cur, telegram_id, argument.strip()) else '<b>Connection unavailable</b>\nCheck your private API key in Bot Info. A key already connected to another Telegram account cannot be reassigned here.'), True
         if command in ('/start', '/help'):
-            return 'Tanyora\nConnect: https://app.tanyora.com/bot-info\n/api <connection code> — connect all bots\n/profile — account information\n/disconnect — disconnect all bots\nVideo Uploader: send a video (up to 20 MB)\nOC Converter: send a Tanyora share link', True
+            detail = {'profile': 'Account, library, counted views and referral earnings.', 'upload': 'Send a video up to 20 MB. Your share link arrives after safety checks.', 'oc': 'Send a Tanyora share link to add its converted copy to your library.'}[bot]
+            return '<b>TANYORA · '+{'profile':'PROFILE','upload':'VIDEO UPLOADER','oc':'OC CONVERTER'}[bot]+'</b>\n\n'+detail+'\n\n<b>Account connection</b>\nCopy your permanent key from Bot Info and send:\n<code>/api &lt;your key&gt;</code>\n\n/profile — Account overview\n/help — Bot commands', True
         owner = connected(cur, telegram_id)
         if not owner:
             return 'Connect your account first: https://app.tanyora.com/bot-info', True
-        if command == '/disconnect':
-            cur.execute('DELETE FROM public.telegram_accounts WHERE telegram_id=%s', (telegram_id,))
-            return 'All Telegram bots disconnected from your Tanyora account.', True
         if bot == 'profile' or command == '/profile':
             return profile(cur, owner), True
         if bot == 'oc':
@@ -183,18 +202,24 @@ def process(bot, update_id, payload, saved_file):
         return 'Upload is in My Files, but sharing is blocked by safety checks. Check your website file status.', True
     return 'Use /help for available commands.', True
 
-def worker():
+def worker(lane='commands'):
     while True:
         try:
             with db() as lease, lease.cursor() as cur:
-                cur.execute('SELECT pg_try_advisory_lock(3199003)')
-                if not cur.fetchone()[0]:
-                    time.sleep(5)
-                    continue
-                cur.execute("SELECT bot,update_id,payload,file_id,result FROM public.telegram_inbox WHERE state='pending' AND attempts<5 AND updated_at<now()-interval '3 seconds' ORDER BY updated_at LIMIT 1")
-                row = cur.fetchone()
+                media_filter = "bot='upload' AND (payload->'message' ? 'video' OR payload->'message' ? 'document')"
+                condition = media_filter if lane == 'media' else 'NOT (' + media_filter + ')'
+                cur.execute("SELECT bot,update_id,payload,file_id,result FROM public.telegram_inbox WHERE state='pending' AND attempts<5 AND (attempts=0 AND file_id IS NULL OR updated_at<now()-interval '3 seconds') AND ("+condition+") ORDER BY updated_at LIMIT 8")
+                candidates = cur.fetchall()
+                row = None
+                for candidate in candidates:
+                    cur.execute('SELECT pg_try_advisory_lock(hashtextextended(%s,3199003))', (candidate[0]+':'+str(candidate[1]),))
+                    if cur.fetchone()[0]:
+                        cur.execute("SELECT state FROM public.telegram_inbox WHERE bot=%s AND update_id=%s", candidate[:2])
+                        if cur.fetchone()[0] == 'pending':
+                            row = candidate
+                            break
                 if not row:
-                    time.sleep(3)
+                    WAKE.wait(0.5); WAKE.clear()
                     continue
                 bot, update_id, payload, fid, result = row
                 try:
@@ -205,7 +230,7 @@ def worker():
                         cur.execute('UPDATE public.telegram_inbox SET result=%s WHERE bot=%s AND update_id=%s', (result, bot, update_id)); lease.commit()
                     message = private_message(payload)
                     if result and message:
-                        api(bot, 'sendMessage', {'chat_id': message['chat']['id'], 'text': result})
+                        api(bot, 'sendMessage', {'chat_id': message['chat']['id'], 'text': result, 'parse_mode': 'HTML', 'link_preview_options': {'is_disabled': True}, 'reply_markup': {'inline_keyboard': [[{'text':'Account dashboard','url':'https://app.tanyora.com/dashboard'},{'text':'Bot Info','url':'https://app.tanyora.com/bot-info'}]]}})
                     cur.execute("UPDATE public.telegram_inbox SET state='done',payload='{}',updated_at=now() WHERE bot=%s AND update_id=%s", (bot, update_id))
                 except Exception:
                     # No provider URLs, message text, identities or credentials in logs.
@@ -235,6 +260,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError('Invalid update')
             with db() as conn, conn.cursor() as cur:
                 cur.execute('INSERT INTO public.telegram_inbox(bot,update_id,payload) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING', (bot, update_id, json.dumps(payload)))
+            WAKE.set()
             self.send_response(200); self.end_headers()
         except (ValueError, TypeError):
             self.send_response(400); self.end_headers()
@@ -242,5 +268,6 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(503); self.end_headers()
 
 if __name__ == '__main__':
-    threading.Thread(target=worker, daemon=True).start()
+    for lane in ('commands', 'commands', 'media', 'media'):
+        threading.Thread(target=worker, args=(lane,), daemon=True).start()
     ThreadingHTTPServer(('127.0.0.1', 3201), Handler).serve_forever()

@@ -614,3 +614,5 @@ html.in-app, html.in-app body { overscroll-behavior-y: none; }
 .website-phone-shot img { width:100%; height:100%; object-fit:cover; object-position:top; display:block; }
 .website-previews:has(.website-phone-shot) { grid-template-columns:repeat(2,minmax(0,280px)); justify-content:center; }
 .website-phone.website-phone-shot, .website-previews .website-phone.website-phone-shot { height:auto; aspect-ratio:867/1525; }
+.account-web .bot-tile { border-top: 3px solid var(--primary); box-shadow: var(--account-shadow); }
+.account-web .bot-emblem { box-shadow: inset 0 0 0 4px var(--card); }

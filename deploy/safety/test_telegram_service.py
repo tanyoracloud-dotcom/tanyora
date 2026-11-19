@@ -32,5 +32,22 @@ class TelegramRules(unittest.TestCase):
         self.assertFalse(telegram.pair(cur, 123, 'bad'))
         cur.execute.assert_not_called()
 
+    def test_stable_fifteen_letter_key_is_reusable(self):
+        for _ in range(2):
+            cur = MagicMock(); cur.fetchone.side_effect = [('owner',), (123,)]
+            self.assertTrue(telegram.pair(cur, 123, 'AbCdEfGhIjKlMnO'))
+            self.assertIn('telegram_api_keys', cur.execute.call_args_list[0].args[0])
+            self.assertFalse(any('DELETE FROM public.telegram_pairing' in c.args[0] for c in cur.execute.call_args_list))
+
+    def test_stable_key_cannot_take_another_identity(self):
+        cur = MagicMock(); cur.fetchone.side_effect = [('owner',), (999,)]
+        self.assertFalse(telegram.pair(cur, 123, 'AbCdEfGhIjKlMnO'))
+        self.assertFalse(any('DELETE' in c.args[0] for c in cur.execute.call_args_list))
+
+    def test_short_key_is_rejected(self):
+        cur = MagicMock()
+        self.assertFalse(telegram.pair(cur,123,'AbCdEfGhI'))
+        cur.execute.assert_not_called()
+
 if __name__ == '__main__':
     unittest.main()
