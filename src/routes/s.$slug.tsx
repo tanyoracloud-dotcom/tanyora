@@ -52,7 +52,8 @@ function SharePage() {
   function countView() {
     if (counted.current) return;
     counted.current = true;
-    supabase.rpc("record_view", { _slug: slug });
+    // supabase-js requests are lazy: without then() the view request is never sent.
+    void supabase.rpc("record_view", { _slug: slug }).then(() => undefined, () => undefined);
   }
 
   function play() {

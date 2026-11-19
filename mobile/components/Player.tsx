@@ -29,7 +29,8 @@ function createPlaybackAd(): PlaybackAd {
   const events = { loaded: AdEventType.LOADED, closed: AdEventType.CLOSED, error: AdEventType.ERROR };
   return { subscribe: (event, callback) => ad.addAdEventListener(events[event as keyof typeof events], callback), load: () => ad.load(), show: () => ad.show() };
 }
-function recordPlaybackView(slug: string) { void supabase.rpc("record_view", { _slug: slug }); }
+// supabase-js requests are lazy: without then() the view request is never sent.
+function recordPlaybackView(slug: string) { void supabase.rpc("record_view", { _slug: slug }).then(() => undefined, () => undefined); }
 
 const REASONS = ["Copyright infringement", "Sexual or adult content", "Child safety", "Violence or harmful content", "Spam or scam", "Other"];
 
