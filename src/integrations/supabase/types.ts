@@ -277,16 +277,19 @@ export type Database = {
       }
       view_events: {
         Row: {
+          counted_at: string
           day: string
           file_slug: string
           viewer_id: string
         }
         Insert: {
+          counted_at?: string
           day?: string
           file_slug: string
           viewer_id: string
         }
         Update: {
+          counted_at?: string
           day?: string
           file_slug?: string
           viewer_id?: string
@@ -409,6 +412,7 @@ export type Database = {
         Args: { _balance_delta: number; _blocked: boolean; _id: string }
         Returns: undefined
       }
+      claim_file_view: { Args: { _slug: string }; Returns: boolean }
       credit_zapupi_deposit: {
         Args: {
           _order_id: string

@@ -49,3 +49,4 @@
 - Account website styling is scoped to `.account-web` on the browser shell and account drawer; keep native/app-review/public page tokens unchanged. Account Support reuses ContactForm so message validation and submission have one implementation.
 - Backend writes are never fire-and-forget: a supabase-js request is a lazy thenable, so a call without `await` or `.then()` is built but never sent. Every view, report or ledger write must be awaited or forced with `.then()` so the request actually leaves the client.
 - Android launcher assets use the approved full icon plus a separately padded adaptive foreground so system masks preserve the artwork; keep splash artwork independent.
+- View cooldowns are claimed atomically by authenticated viewer/file on the backend before the existing accounting function; never use client clocks or calendar-day uniqueness for rolling windows.

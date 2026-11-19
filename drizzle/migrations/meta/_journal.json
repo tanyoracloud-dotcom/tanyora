@@ -120,6 +120,13 @@
       "when": 1793861666219,
       "tag": "0016_avatars_bucket_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795076192268,
+      "tag": "0017_rolling_24_hour_file_views",
+      "breakpoints": true
     }
   ]
 }
