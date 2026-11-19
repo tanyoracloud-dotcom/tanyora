@@ -148,6 +148,13 @@
       "when": 1795078105883,
       "tag": "0020_commission_only_short_referrals",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795079096049,
+      "tag": "0021_letter_referral_aliases",
+      "breakpoints": true
     }
   ]
 }

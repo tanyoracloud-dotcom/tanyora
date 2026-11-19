@@ -14,13 +14,16 @@ export type PlaybackAd = {
 // Owns per-file async work; neither stale resolutions nor late ads unlock a new file.
 export function useSharedPlayback(slug: string, viewerId: string | undefined,
   loadFile: (slug: string) => Promise<SharedPlaybackState>, createAd: () => PlaybackAd,
-  recordView: (slug: string) => void) {
+  recordView: (slug: string) => void | Promise<void>) {
   const key = JSON.stringify([slug, viewerId]);
   const currentKey = useRef(key);
   currentKey.current = key;
   const generation = useRef(0);
   const cancelAd = useRef<(() => void) | null>(null);
   const counted = useRef(false);
+  const rewardEligible = useRef(false);
+  const recording = useRef(false);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const busy = useRef(false);
   const [state, setState] = useState<{ key: string; file: SharedPlaybackState; open: boolean; adBusy: boolean; adUnavailable: boolean }>({ key, file: { kind: "loading" }, open: false, adBusy: false, adUnavailable: false });
 
@@ -28,6 +31,9 @@ export function useSharedPlayback(slug: string, viewerId: string | undefined,
     const version = ++generation.current;
     cancelAd.current?.();
     counted.current = false;
+    rewardEligible.current = false;
+    recording.current = false;
+    if (retryTimer.current !== null) clearTimeout(retryTimer.current);
     busy.current = false;
     setState({ key, file: { kind: "loading" }, open: false, adBusy: false, adUnavailable: false });
     const valid = () => generation.current === version && currentKey.current === key;
@@ -36,7 +42,10 @@ export function useSharedPlayback(slug: string, viewerId: string | undefined,
     }).catch(() => {
       if (valid()) setState({ key, file: { kind: "missing" }, open: false, adBusy: false, adUnavailable: false });
     });
-    return () => { ++generation.current; cancelAd.current?.(); busy.current = false; };
+    return () => {
+      ++generation.current; cancelAd.current?.(); busy.current = false;
+      if (retryTimer.current !== null) clearTimeout(retryTimer.current);
+    };
   }, [key, slug, loadFile]);
 
   const visible = state.key === key ? state : { key, file: { kind: "loading" } as SharedPlaybackState, open: false, adBusy: false, adUnavailable: false };
@@ -68,7 +77,11 @@ export function useSharedPlayback(slug: string, viewerId: string | undefined,
     try {
       const ad = createAd();
       let earned = false;
-      if (ad.requiresReward) subscriptions.push(ad.subscribe("earned", () => { earned = true; }));
+      if (ad.requiresReward) subscriptions.push(ad.subscribe("earned", () => {
+        if (finished || !valid()) return;
+        earned = true;
+        rewardEligible.current = true;
+      }));
       subscriptions.push(ad.subscribe("loaded", () => {
         if (finished || !valid()) return;
         // The timeout is for no-fill/loading only, never for an already shown ad.
@@ -98,9 +111,22 @@ export function useSharedPlayback(slug: string, viewerId: string | undefined,
   }
 
   function countView() {
-    if (currentKey.current !== key || visible.file.kind !== "ok" || !visible.open || counted.current) return;
-    counted.current = true;
-    recordView(slug);
+    if (!viewerId || currentKey.current !== key || visible.file.kind !== "ok" || !visible.open || !rewardEligible.current || counted.current || recording.current) return;
+    const version = generation.current;
+    const valid = () => currentKey.current === key && generation.current === version;
+    recording.current = true;
+    async function attempt(number: number) {
+      if (!valid()) return;
+      try {
+        await recordView(slug);
+        if (valid()) { counted.current = true; recording.current = false; }
+      } catch {
+        if (!valid()) return;
+        if (number < 3) retryTimer.current = setTimeout(() => { void attempt(number + 1); }, number * 1000);
+        else recording.current = false;
+      }
+    }
+    void attempt(1);
   }
   return { st: visible.file, open: visible.open, adBusy: visible.adBusy, adUnavailable: visible.adUnavailable, showAdThenOpen, continueWithoutAd, countView };
 }

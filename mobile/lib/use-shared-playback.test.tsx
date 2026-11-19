@@ -159,13 +159,13 @@ describe("shared playback lifecycle", () => {
     expect(h.result.current.open).toBe(false);
     expect(h.result.current.adUnavailable).toBe(false);
   });
-  it("resets view counting per slug and blocks stale ad completion", async () => {
+  it("does not credit non-rewarded closes and blocks stale ad completion", async () => {
     const h = setup();
     await waitFor(() => expect(h.result.current.st.kind).toBe("ok"));
     act(() => h.result.current.showAdThenOpen());
     act(() => h.listeners.get("closed")?.());
     act(() => { h.result.current.countView(); h.result.current.countView(); });
-    expect(h.record.mock.calls).toEqual([["A"]]);
+    expect(h.record).not.toHaveBeenCalled();
     const oldClose = h.listeners.get("closed");
     h.rerender({ slug: "B", user: "owner" });
     await waitFor(() => expect(h.result.current.st.kind).toBe("ok"));
@@ -174,6 +174,6 @@ describe("shared playback lifecycle", () => {
     act(() => h.result.current.showAdThenOpen());
     act(() => h.listeners.get("closed")?.());
     act(() => h.result.current.countView());
-    expect(h.record.mock.calls).toEqual([["A"], ["B"]]);
+    expect(h.record).not.toHaveBeenCalled();
   });
 });

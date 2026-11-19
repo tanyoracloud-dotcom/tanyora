@@ -30,7 +30,10 @@ function createPlaybackAd(): PlaybackAd {
   return { subscribe: (event, callback) => ad.addAdEventListener(events[event as keyof typeof events], callback), load: () => ad.load(), show: () => ad.show() };
 }
 // supabase-js requests are lazy: without then() the view request is never sent.
-function recordPlaybackView(slug: string) { void supabase.rpc("record_view", { _slug: slug }).then(() => undefined, () => undefined); }
+async function recordPlaybackView(slug: string) {
+  const { error } = await supabase.rpc("record_view", { _slug: slug });
+  if (error) throw error;
+}
 
 const REASONS = ["Copyright infringement", "Sexual or adult content", "Child safety", "Violence or harmful content", "Spam or scam", "Other"];
 

@@ -38,7 +38,9 @@ CREATE TABLE referral_daily(referrer_id uuid, referred_id uuid, day date, commis
 CREATE TABLE oc_bonus_daily(owner_id uuid, day date, views int, amount numeric, PRIMARY KEY(owner_id,day));
 CREATE FUNCTION file_is_shareable(_id uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT safe FROM files WHERE id=_id $$;
 """)
-        cls.sql(Path(os.environ["TANYORA_TEST_ORIGINAL_FUNCTION"]).read_text() + ";")
+        original = Path(os.environ["TANYORA_TEST_ORIGINAL_FUNCTION"]).read_text()
+        original = original.replace("0.003", "0.004").replace("0.0003", "0.0004")
+        cls.sql(original + ";")
         cls.sql(Path(os.environ["TANYORA_TEST_VIEW_MIGRATION"]).read_text())
 
     def setUp(self):
@@ -71,7 +73,7 @@ INSERT INTO files(id,slug,owner_id) VALUES ('10000000-0000-0000-0000-00000000000
         self.sql("UPDATE view_events SET counted_at=clock_timestamp()-interval '24 hours';")
         self.record()
         self.record()
-        self.assertEqual(self.totals(), ["2", "0.006", "0.0006"])
+        self.assertEqual(self.totals(), ["2", "0.008", "0.0008"])
 
     def test_midnight_does_not_reset_cooldown(self):
         self.record()

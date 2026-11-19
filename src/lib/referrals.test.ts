@@ -4,7 +4,8 @@ import { referralLink, validReferralCode, REFERRAL_COMMISSION_PERCENT, REFERRAL_
 describe("referral rules", () => {
   it("has no signup bonus", () => expect(REFERRAL_SIGNUP_BONUS).toBe(0));
   it("keeps ten percent commission", () => expect(REFERRAL_COMMISSION_PERCENT).toBe(10));
-  it("uses the owner domain and a five-digit code", () => expect(referralLink("12345")).toBe("https://tanyora.com/r/12345"));
+  it("uses the owner domain and a letter code", () => expect(referralLink("hfgtrf")).toBe("https://tanyora.com/r/hfgtrf"));
+  it("preserves numeric links", () => expect(referralLink("10005")).toBe("https://tanyora.com/r/10005"));
   it("preserves legacy codes", () => expect(validReferralCode("abc12345")).toBe("abc12345"));
   it("rejects redirects and path injection", () => expect(referralLink("https://evil.test")).toBe(""));
 });

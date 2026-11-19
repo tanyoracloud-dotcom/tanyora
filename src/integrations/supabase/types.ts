@@ -158,6 +158,7 @@ export type Database = {
           premium_until: string | null
           referral_code: string
           referral_earnings: number
+          referral_letter_code: string | null
           referral_short_code: string | null
           referred_by: string | null
         }
@@ -175,6 +176,7 @@ export type Database = {
           premium_until?: string | null
           referral_code?: string
           referral_earnings?: number
+          referral_letter_code?: string | null
           referral_short_code?: string | null
           referred_by?: string | null
         }
@@ -192,6 +194,7 @@ export type Database = {
           premium_until?: string | null
           referral_code?: string
           referral_earnings?: number
+          referral_letter_code?: string | null
           referral_short_code?: string | null
           referred_by?: string | null
         }
@@ -465,6 +468,7 @@ export type Database = {
           name: string
         }[]
       }
+      next_referral_letter_code: { Args: never; Returns: string }
       record_view: { Args: { _slug: string }; Returns: undefined }
       request_withdrawal: {
         Args: { _amount: number; _details: string; _method: string }
