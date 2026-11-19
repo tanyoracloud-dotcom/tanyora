@@ -2,6 +2,15 @@ import { describe, it, expect } from "vitest";
 import { hostRedirect, WEB_ONLY_PATHS } from "./app-mode";
 const M = "https://tanyora.com", W = "https://app.tanyora.com";
 describe("installed app subscriptions", () => {
+  it("keeps bot information outside the installed app", () => {
+    expect(WEB_ONLY_PATHS.includes("/bot-info")).toBe(true);
+  });
+  it("keeps referrals outside the installed app", () => {
+    expect(WEB_ONLY_PATHS.includes("/referrals")).toBe(true);
+  });
+  it("keeps earnings outside the installed app", () => {
+    expect(WEB_ONLY_PATHS.includes("/earnings")).toBe(true);
+  });
   it("allows Go Ad Free to open the subscription page", () => {
     expect(WEB_ONLY_PATHS.includes("/plans")).toBe(false);
   });
