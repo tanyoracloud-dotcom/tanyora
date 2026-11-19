@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { fileKind, formatSize, formatFileDate } from "@/lib/format";
+import { fileKind, formatSize, formatFileDate, countedViews } from "@/lib/format";
+import { useEarningPercent } from "@/components/EarningPercent";
 import { useInstalledApp } from "@/lib/app-mode";
 import { sharingAllowed, safetyLabel, UNSUPPORTED_UPLOAD } from "@/lib/content-safety";
 import { ownedFilesOptions } from "@/lib/owned-files";
@@ -48,6 +49,7 @@ type FileRow = {
 };
 
 function Content() {
+  const viewPct = useEarningPercent().data?.percent ?? 100;
   const { kind, upload } = Route.useSearch();
   const qc = useQueryClient();
   const app = useInstalledApp();
@@ -250,7 +252,7 @@ function Content() {
                     {` · ${safetyLabel(f)}`}
                   </span>
                 </span>
-                {!app && <span className="hidden shrink-0 items-center gap-1.5 text-xs text-muted-foreground sm:flex"><Eye className="h-3.5 w-3.5" />{f.views ?? 0}</span>}
+                {!app && <span className="hidden shrink-0 items-center gap-1.5 text-xs text-muted-foreground sm:flex"><Eye className="h-3.5 w-3.5" />{countedViews(f.views ?? 0, viewPct)}</span>}
                 {!app && <span className="hidden shrink-0 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium capitalize text-muted-foreground sm:inline-block">{f.source ?? "original"}</span>}
                 {!app && <span
                   role="button"

@@ -23,7 +23,12 @@ export function formatFileDate(value: string) {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(date);
 }
 
-export function fileMetadata(file: { size: number; created_at: string; views: number }, app: boolean) {
+/** Creator-facing views: the admin-set counted share of recorded views. */
+export function countedViews(views: number, percent = 100) {
+  return Math.floor((Number(views) || 0) * percent / 100);
+}
+
+export function fileMetadata(file: { size: number; created_at: string; views: number }, app: boolean, percent = 100) {
   const metadata = `${formatSize(file.size)} · ${formatFileDate(file.created_at)}`;
-  return app ? metadata : `${metadata} · ${file.views} views`;
+  return app ? metadata : `${metadata} · ${countedViews(file.views, percent)} views`;
 }

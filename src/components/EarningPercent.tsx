@@ -34,19 +34,19 @@ export function AdminEarningPercent() {
     const { error } = await supabase.rpc("admin_set_earning_percent", { _percent: n });
     setSaving(false);
     if (error) { toast.error(error.message); return; }
-    toast.success(`Earning share set to ${n}%`);
+    toast.success(`Counted views set to ${n}%`);
     qc.invalidateQueries({ queryKey: ["earning-percent"] });
   }
   return (
     <div className="rounded-2xl border bg-card p-5">
-      <p className="text-sm font-semibold">Creator earning share</p>
-      <p className="mt-1 text-xs text-muted-foreground">Percentage of the {VIEW_RATE_PER_1000}.00 USD per 1,000 eligible views paid to creators. Applies to new views from the moment you save until you change it. Creators see this percentage on their Earnings page.</p>
+      <p className="text-sm font-semibold">Counted views percentage</p>
+      <p className="mt-1 text-xs text-muted-foreground">Share of recorded views that are counted and paid to creators at {VIEW_RATE_PER_1000}.00 USD per 1,000. The admin panel always shows full recorded views. Applies from the moment you save until you change it.</p>
       <div className="mt-4 flex items-center gap-2">
-        <Input type="number" min={1} max={100} step={0.5} value={value} onChange={(e) => setValue(e.target.value)} className="w-28" aria-label="Earning share percent" />
+        <Input type="number" min={1} max={100} step={0.5} value={value} onChange={(e) => setValue(e.target.value)} className="w-28" aria-label="Counted views percent" />
         <span className="text-sm text-muted-foreground">%</span>
         <Button size="sm" className="rounded-xl" disabled={!valid || saving || n === data?.percent} onClick={save}>{saving ? "Saving…" : "Save"}</Button>
       </div>
-      {valid && <p className="mt-2 text-xs text-muted-foreground">Creators earn {(VIEW_RATE_PER_1000 * n / 100).toFixed(2)} USD per 1,000 eligible views.</p>}
+      {valid && <p className="mt-2 text-xs text-muted-foreground">Example: 100 recorded views → {Math.floor(n)} counted views for the creator.</p>}
       {!valid && value !== "" && <p className="mt-2 text-xs text-destructive">Enter a value between 1 and 100.</p>}
     </div>
   );
@@ -58,8 +58,8 @@ export function EarningShareNotice() {
   if (!data) return null;
   return (
     <div className="rounded-2xl border bg-card p-4 text-sm">
-      <p className="font-semibold">Current earning share: {data.percent}%</p>
-      <p className="mt-1 text-xs text-muted-foreground">You currently earn {(VIEW_RATE_PER_1000 * data.percent / 100).toFixed(2)} USD per 1,000 eligible views ({data.percent}% of {VIEW_RATE_PER_1000}.00 USD). The share is set by Tanyora based on advertising revenue and may change; changes apply to new views only.</p>
+      <p className="font-semibold">Views are paid at {VIEW_RATE_PER_1000}.00 USD per 1,000 counted views</p>
+      <p className="mt-1 text-xs text-muted-foreground">Counted views are the views that remain after Tanyora’s validity and advertising-revenue adjustment, as described in the Terms of Service.</p>
     </div>
   );
 }

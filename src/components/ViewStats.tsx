@@ -1,3 +1,5 @@
+import { useEarningPercent } from "@/components/EarningPercent";
+import { countedViews } from "@/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { Eye, TrendingUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,6 +9,7 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Last 7 days of views on the signed-in user's share links. */
 export function ViewStats() {
+  const pct = useEarningPercent().data?.percent ?? 100;
   const { data } = useQuery({
     queryKey: ["view-daily"],
     staleTime: 60_000,
@@ -20,7 +23,7 @@ export function ViewStats() {
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(Date.now() - (6 - i) * 864e5);
     const key = iso(d);
-    return { key, label: d.toLocaleDateString("en", { weekday: "short" }), views: (data ?? []).filter(r => r.day === key).reduce((s, r) => s + r.views, 0) };
+    return { key, label: d.toLocaleDateString("en", { weekday: "short" }), views: (data ?? []).filter(r => r.day === key).reduce((s, r) => s + countedViews(r.views, pct), 0) };
   });
   const max = Math.max(1, ...days.map(d => d.views));
   const week = days.reduce((s, d) => s + d.views, 0);

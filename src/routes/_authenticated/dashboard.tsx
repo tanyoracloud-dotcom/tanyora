@@ -9,7 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { currentUserId } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { useProfile } from "./route";
-import { money, formatSize, fileMetadata } from "@/lib/format";
+import { money, formatSize, fileMetadata, countedViews } from "@/lib/format";
+import { useEarningPercent } from "@/components/EarningPercent";
 import { ownedFilesOptions } from "@/lib/owned-files";
 export const Route = createFileRoute("/_authenticated/dashboard")({ head: () => pageHead("Home", "Your Tanyora files and storage.", undefined, true), component: Dashboard });
 function Dashboard() {
@@ -40,6 +41,7 @@ function Dashboard() {
     if (error) throw error;
     return data ?? [];
   } });
+  const pct = useEarningPercent().data?.percent ?? 100;
   const used = files.reduce((s, f) => s + Number(f.size ?? 0), 0);
   const categories = [
     { label: "Documents", kind: "pdf", icon: FileText, tone: "category-document" },
@@ -53,7 +55,7 @@ function Dashboard() {
       ...files.map(f => ({ ...f, kind: "yours" as const })),
       ...watched.filter(w => !ownIds.has(w.id)).map(w => ({ ...w, kind: "watched" as const })),
     ].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at)).slice(0, 5);
-    return recent.length ? <div className="divide-y">{recent.map(f => <Link key={`${f.kind}-${f.id}`} to={f.kind === "yours" ? "/content" : "/s/$slug"} params={f.kind === "watched" ? { slug: f.slug } : {}} className="flex items-center gap-3 py-4"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-accent text-primary">{f.file_type === "video" ? <Film className="h-6 w-6" /> : f.file_type === "image" ? <Image className="h-6 w-6" /> : f.file_type === "audio" ? <Music className="h-6 w-6" /> : <FileText className="h-6 w-6" />}</span><div className="min-w-0 flex-1"><p className="truncate font-medium">{f.name}</p><p className="text-xs leading-relaxed text-muted-foreground">{f.kind === "watched" ? "Watched · " : ""}{fileMetadata(f, app)}</p></div><ArrowUpRight className="h-5 w-5 text-muted-foreground" /></Link>)}</div> : <div className="py-8 text-center"><FolderOpen className="mx-auto h-12 w-12 text-muted-foreground" /><p className="mt-3 font-medium">{isPending ? "Loading your files…" : "No files yet"}</p><Button variant="link" asChild className="mt-2"><Link to="/content" search={{ upload: "document" }}>Upload a file</Link></Button></div>;
+    return recent.length ? <div className="divide-y">{recent.map(f => <Link key={`${f.kind}-${f.id}`} to={f.kind === "yours" ? "/content" : "/s/$slug"} params={f.kind === "watched" ? { slug: f.slug } : {}} className="flex items-center gap-3 py-4"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-accent text-primary">{f.file_type === "video" ? <Film className="h-6 w-6" /> : f.file_type === "image" ? <Image className="h-6 w-6" /> : f.file_type === "audio" ? <Music className="h-6 w-6" /> : <FileText className="h-6 w-6" />}</span><div className="min-w-0 flex-1"><p className="truncate font-medium">{f.name}</p><p className="text-xs leading-relaxed text-muted-foreground">{f.kind === "watched" ? "Watched · " : ""}{fileMetadata(f, app, pct)}</p></div><ArrowUpRight className="h-5 w-5 text-muted-foreground" /></Link>)}</div> : <div className="py-8 text-center"><FolderOpen className="mx-auto h-12 w-12 text-muted-foreground" /><p className="mt-3 font-medium">{isPending ? "Loading your files…" : "No files yet"}</p><Button variant="link" asChild className="mt-2"><Link to="/content" search={{ upload: "document" }}>Upload a file</Link></Button></div>;
   })()}</section>;
   if (app) return <div className="space-y-7">
     <div className="hidden lg:block"><h1 className="text-3xl font-bold">Your cloud</h1><p className="mt-1 text-muted-foreground">{p?.display_name ? `Welcome back, ${p.display_name}` : "Welcome to Tanyora"}</p></div>
@@ -76,8 +78,8 @@ function Dashboard() {
   const onHold = wd.filter(w => w.status === "pending" || w.status === "approved").reduce((s, w) => s + Number(w.amount), 0);
   const balance = Number(p?.balance ?? 0);
   const paid = Number(p?.paid_total ?? 0);
-  const views14 = trend.reduce((s, r) => s + r.views, 0);
-  const earnings14 = (views14 / 1000) * 3;
+  const views14 = countedViews(trend.reduce((s, r) => s + r.views, 0), pct);
+  const earnings14 = (views14 / 1000) * 4;
   const stats = [
     { icon: Eye, label: "Views · last 14 days", value: views14.toLocaleString(), note: "Eligible activity on your shared links", tone: "primary" as const },
     { icon: Wallet, label: "Available balance", value: money(balance), note: "Ready to request a withdrawal", tone: "success" as const },
@@ -87,7 +89,7 @@ function Dashboard() {
   const points = Array.from({ length: 14 }, (_, i) => {
     const date = new Date(Date.now() - (13 - i) * 864e5);
     const key = date.toISOString().slice(0, 10);
-    return { label: date.toLocaleDateString('en', { day: 'numeric', month: 'short' }), value: trend.filter(r => r.day === key).reduce((sum, r) => sum + r.views, 0) };
+    return { label: date.toLocaleDateString('en', { day: 'numeric', month: 'short' }), value: trend.filter(r => r.day === key).reduce((sum, r) => sum + countedViews(r.views, pct), 0) };
   });
   return <div className="space-y-6">
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 sm:flex sm:justify-between"><div className="min-w-0"><h1 className="text-2xl font-bold">Welcome back!</h1><p className="mt-1 text-sm text-muted-foreground">Here's what's happening with your files.</p></div><span className="hidden rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-primary sm:block">Views + Referrals active</span></div>
