@@ -33,7 +33,7 @@ export function AdminEarningPercent() {
     setSaving(true);
     const { error } = await supabase.rpc("admin_set_earning_percent", { _percent: n });
     setSaving(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success(`Earning share set to ${n}%`);
     qc.invalidateQueries({ queryKey: ["earning-percent"] });
   }
