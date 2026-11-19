@@ -17,7 +17,7 @@ class ScannerFlow(unittest.TestCase):
         connection.__enter__.return_value = connection
         cursor = MagicMock()
         connection.cursor.return_value.__enter__.return_value = cursor
-        cursor.fetchone.side_effect = [row, (datetime.now(timezone.utc),)]
+        cursor.fetchone.side_effect = [row, (datetime.now(timezone.utc),), None]
         return connection, cursor
 
     def exercise(self, size, chunks, code=0, stdout='fixture: OK', stderr='', timeout=False):

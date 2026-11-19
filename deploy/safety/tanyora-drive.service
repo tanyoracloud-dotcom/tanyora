@@ -1,0 +1,18 @@
+[Unit]
+Description=Tanyora private Drive storage adapter
+After=network-online.target docker.service tanyora-safety.service
+Requires=docker.service
+[Service]
+Type=simple
+WorkingDirectory=/opt/tanyora-safety
+EnvironmentFile=/opt/tanyora-safety/service.env
+ExecStart=/usr/bin/python3 /opt/tanyora-safety/drive_service.py
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+MemoryMax=350M
+[Install]
+WantedBy=multi-user.target

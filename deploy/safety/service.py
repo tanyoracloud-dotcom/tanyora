@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlsplit
 
 import psycopg2
 import requests
+import drive_provider
 from policy import dangerous_signature, document_restriction, restriction, scan_result, automatic_sharing_status
 from scan_config import scan_capacity
 
@@ -68,7 +69,11 @@ def scan_one():
     with tempfile.NamedTemporaryFile() as temporary:
         try:
             from urllib.parse import quote
-            with requests.get('http://127.0.0.1:8000/storage/v1/object/authenticated/files/' + quote(path, safe='/'), headers={'apikey': key, 'Authorization': 'Bearer ' + key}, stream=True, timeout=(10, 90)) as response:
+            with db() as conn, conn.cursor() as cur:
+                cur.execute('SELECT drive_id FROM public.drive_objects WHERE storage_path=%s AND deleted_at IS NULL', (path,))
+                drive_row = cur.fetchone()
+            response_source = drive_provider.download(drive_row[0]) if drive_row else requests.get('http://127.0.0.1:8000/storage/v1/object/authenticated/files/' + quote(path, safe='/'), headers={'apikey': key, 'Authorization': 'Bearer ' + key}, stream=True, timeout=(10, 90))
+            with response_source as response:
                 response.raise_for_status()
                 total = 0
                 prefix = b''
