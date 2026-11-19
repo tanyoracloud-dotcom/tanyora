@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Route new website/native uploads to private Google Drive, retaining legacy R2 reads, malware quarantine, sharing, deletion and conversion; verify and activate on the actual VPS before claiming live.
 - [x] Collect five official Telegram bot tokens securely: Profile Information, Video Uploader, OC Link, TeraBox and Disk; encrypted secret form confirmed all five saved. No bots activated.
 - [ ] Implement five Telegram bot workflows and website account linking (blocked: owner will supply behavior instructions next; TeraBox/Disk provider APIs and verified VPS activation remain pending).
 - [x] Apply reference-style translucent native open-file preview with centered Open, lower-right Report and filename/size below; image blur uses validated URL, other files use a translucent icon fallback. 38 focused tests pass; website unchanged. No APK built; actual Android appearance remains device-unverified.
