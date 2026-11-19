@@ -10,7 +10,6 @@ import { LEGAL, WEB_URL } from "../../lib/config";
 import { profileTheme as theme } from "../../lib/profile-theme";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFiles } from "../../lib/useFiles";
-import { formatSize } from "../../lib/files";
 import { Motion } from "../../components/Motion";
 import { useProfile } from "../../lib/useProfile";
 import { useAvatarUrl } from "../../lib/avatar";
@@ -64,7 +63,7 @@ export default function ProfileScreen() {
   );
   const summary: { label: string; value: string; icon: keyof typeof Ionicons.glyphMap; color: string; background: string }[] = [
     { label: "Current Plan", value: `${plan.name} Plan`, icon: "ribbon-outline", color: theme.primary, background: theme.storage },
-    { label: "Total Storage", value: formatSize(plan.storage), icon: "pie-chart-outline", color: theme.categories.image.foreground, background: theme.categories.image.background },
+    { label: "File Sharing", value: "Unlimited", icon: "infinite-outline", color: theme.categories.image.foreground, background: theme.categories.image.background },
     { label: "Your Files", value: filesLoading || filesError ? "—" : `${files.length} Files`, icon: "folder-outline", color: theme.categories.video.foreground, background: theme.categories.video.background },
     { label: "Shared Links", value: filesLoading || filesError ? "—" : `${files.length} Links`, icon: "share-social-outline", color: theme.categories.audio.foreground, background: theme.categories.audio.background },
   ];

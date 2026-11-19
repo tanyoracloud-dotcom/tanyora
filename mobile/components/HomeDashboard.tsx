@@ -7,7 +7,7 @@ import { homeTheme as t } from "../lib/home-theme";
 
 type Category = { kind: string; label: string; icon: keyof typeof Ionicons.glyphMap; count: number };
 type Props = {
-  name: string; greeting: string; used: string; capacity: string; percent: number; plan: string;
+  name: string; greeting: string; used: string; plan: string;
   categories: Category[]; loading: boolean; refreshing: boolean; error: string | null;
   recentFiles: ReactNode; hasFiles: boolean; ad: ReactNode;
   onUpload: () => void; onFiles: () => void; onProfile: () => void;
@@ -49,10 +49,8 @@ export function HomeDashboard(p: Props) {
         <View style={s.storageTitle}><Ionicons accessible={false} name="cloud-outline" size={25} color={t.text} /><Text style={s.sectionLabel}>Cloud Storage</Text></View>
         <Pressable accessibilityRole="button" accessibilityLabel={`View profile, ${p.plan} plan`} onPress={p.onProfile} style={({ pressed }) => [s.plan, pressed && s.pressed]}><Ionicons accessible={false} name="ribbon-outline" size={16} color={t.gold} /><Text style={s.planLabel}>{p.plan} Plan</Text><Ionicons accessible={false} name="chevron-forward" size={16} color={t.primary} /></Pressable>
       </View>
-      <Text style={s.used}>{p.used}</Text><Text style={s.capacity}>of {p.capacity} used</Text>
-      <View style={s.progressRow}>
-        <View accessibilityRole="progressbar" accessibilityLabel="Cloud storage used" accessibilityValue={{ min: 0, max: 100, now: Math.round(p.percent) }} style={s.track}><View style={[s.fill, { width: `${p.percent}%` }]} /></View><Text style={s.percent}>{Math.round(p.percent)}%</Text>
-      </View>
+      <Text style={s.sharingTitle}>Unlimited file sharing</Text>
+      <Text style={s.capacity}>{p.used} stored</Text>
       <View style={s.storageActions}>
         <Pressable accessibilityRole="button" accessibilityLabel="Upload & Share" onPress={p.onUpload} style={({ pressed }) => [s.uploadWrap, pressed && s.pressed]}><LinearGradient colors={[t.primaryLight, t.primary, t.primaryDeep]} style={s.upload}><Ionicons accessible={false} name="cloud-upload-outline" size={24} color={t.onPrimary} /><Text style={s.uploadLabel}>Upload & Share</Text><Ionicons accessible={false} name="chevron-forward" size={18} color={t.onPrimary} /></LinearGradient></Pressable>
       </View>
@@ -102,10 +100,8 @@ const s = StyleSheet.create({
   storageTitle: { flexDirection: "row", gap: 8, alignItems: "center" }, sectionLabel: { color: t.text, fontWeight: "700", fontSize: 16 },
   plan: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44, paddingHorizontal: 8, borderRadius: 24, backgroundColor: t.storageStart },
   planLabel: { color: t.primary, fontWeight: "600", fontSize: 13 },
-  used: { color: t.text, fontSize: 32, fontWeight: "800", marginTop: 6, letterSpacing: 0 }, capacity: { color: t.muted, fontSize: 13, marginTop: 2 },
-  progressRow: { flexDirection: "row", gap: 10, alignItems: "center", marginTop: 14, marginBottom: 18 },
-  track: { flex: 1, height: 8, backgroundColor: t.track, borderRadius: 4, overflow: "hidden" }, fill: { height: 8, backgroundColor: t.primary, borderRadius: 4 }, percent: { color: t.muted, fontSize: 14 },
-  storageActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "stretch" },
+  sharingTitle: { color: t.text, fontSize: 22, fontWeight: "800", marginTop: 6, letterSpacing: 0 }, capacity: { color: t.muted, fontSize: 13, marginTop: 2 },
+  storageActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "stretch", marginTop: 18 },
   uploadWrap: { flex: 1, minWidth: 140, borderRadius: 24, overflow: "hidden", shadowColor: t.primary, shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } },
   upload: { flex: 1, flexDirection: "row", gap: 6, justifyContent: "center", alignItems: "center", minHeight: 48, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 24 },
   uploadLabel: { color: t.onPrimary, fontSize: 13, fontWeight: "600", flexShrink: 1 },

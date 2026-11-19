@@ -20,12 +20,11 @@ export default function Home() {
   const fullName = profile?.display_name || (session?.user.user_metadata?.display_name as string | undefined) || "";
   const name = fullName.split(" ")[0] || "there";
   const used = files.reduce((n, f) => n + (f.size || 0), 0);
-  const pct = Math.min(100, (used / plan.storage) * 100);
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
   return <Screen><View style={{ flex: 1, backgroundColor: homeTheme.background }}><HomeDashboard
-    name={name} greeting={greet} used={formatSize(used)} capacity={formatSize(plan.storage)} percent={pct} plan={plan.name}
+    name={name} greeting={greet} used={formatSize(used)} plan={plan.name}
     categories={CATEGORIES.map(c => ({ ...c, count: files.filter(f => f.file_type === c.kind).length }))}
     loading={loading} refreshing={refreshing} error={error} hasFiles={files.length > 0}
     recentFiles={files.slice(0, 3).map(f => <FileCard key={f.id} file={f} onChange={reload} presentation="home" />)}
