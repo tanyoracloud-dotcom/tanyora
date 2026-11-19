@@ -519,7 +519,7 @@ html.in-app, html.in-app body { overscroll-behavior-y: none; }
 
 /* Website account theme: never cascades into native, review or public pages. */
 :root {
-  --account-primary: oklch(0.49 0.23 300);
+  --account-primary: oklch(0.52 0.21 255);
   --account-background: oklch(0.979 0.002 285);
   --account-ink: oklch(0.25 0.015 280);
   --account-muted-ink: oklch(0.48 0.016 280);
@@ -537,7 +537,7 @@ html.in-app, html.in-app body { overscroll-behavior-y: none; }
   --muted-foreground: var(--account-muted-ink);
   --border: var(--account-border);
   --input: var(--account-border);
-  --accent: oklch(0.954 0.024 300);
+  --accent: oklch(0.954 0.024 255);
   --accent-foreground: var(--account-primary);
   --ring: var(--account-primary);
   --success: oklch(0.44 0.11 160);
@@ -550,15 +550,15 @@ html.in-app, html.in-app body { overscroll-behavior-y: none; }
 .dark .account-web {
   --background: oklch(0.19 0.008 280);
   --foreground: oklch(0.95 0.005 280);
-  --primary: oklch(0.74 0.15 300);
-  --primary-foreground: oklch(0.2 0.02 300);
+  --primary: oklch(0.74 0.15 255);
+  --primary-foreground: oklch(0.2 0.02 255);
   --card: oklch(0.23 0.01 280);
   --card-foreground: var(--foreground);
   --muted: oklch(0.28 0.01 280);
   --muted-foreground: oklch(0.75 0.012 280);
   --border: oklch(0.35 0.015 280);
   --input: var(--border);
-  --accent: oklch(0.29 0.05 300);
+  --accent: oklch(0.29 0.05 255);
   --accent-foreground: var(--primary);
   --success: oklch(0.76 0.13 160);
 }

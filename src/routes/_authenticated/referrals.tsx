@@ -1,4 +1,5 @@
-import { pageHead, site } from "@/lib/site";
+import { pageHead } from "@/lib/site";
+import { referralLink } from "@/lib/referrals";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Copy, Link2, Wallet, CalendarDays, Users, UserPlus, Clock, CheckCircle2 } from "lucide-react";
@@ -22,6 +23,15 @@ function Referrals() {
     queryKey: ["my-referrals"],
     queryFn: async () => (await supabase.rpc("my_referrals")).data ?? [],
   });
+  const { data: invitedCount = people.length } = useQuery({
+    queryKey: ["my-referral-count", p?.id],
+    enabled: Boolean(p?.id),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("my_referral_count");
+      if (error) throw error;
+      return data ?? 0;
+    },
+  });
   const { data: daily = [] } = useQuery({
     queryKey: ["referral-daily"],
     queryFn: async () => {
@@ -33,7 +43,7 @@ function Referrals() {
   const sumDay = (day: string) => daily.filter(d => d.day === day).reduce((s, d) => s + Number(d.signup_bonus) + Number(d.commission), 0);
   const today = iso(new Date()), yesterday = iso(new Date(Date.now() - 864e5));
   const joinedToday = people.filter(x => x.joined.slice(0, 10) === today).length;
-  const link = p ? `${site.webUrl}/auth?mode=signup&ref=${p.referral_code}` : "";
+  const link = referralLink(p?.referral_short_code ?? p?.referral_code);
 
   const { data: wd = [] } = useQuery({
     queryKey: ["my-withdrawals"],
@@ -44,7 +54,7 @@ function Referrals() {
   const cards = [
     { icon: Wallet, label: "Total earnings", value: money(Number(p?.referral_earnings ?? 0)), tone: "bg-success/10 text-success" },
     { icon: CalendarDays, label: "Yesterday's earnings", value: money(sumDay(yesterday)), tone: "bg-file-audio/10 text-file-audio" },
-    { icon: Users, label: "Successfully invited", value: String(people.length), note: joinedToday ? `+${joinedToday} today` : undefined, tone: "bg-primary/10 text-primary" },
+    { icon: Users, label: "Successfully invited", value: String(invitedCount), note: joinedToday ? `+${joinedToday} today` : undefined, tone: "bg-primary/10 text-primary" },
   ];
   const status = [
     { icon: Clock, label: "On hold", value: money(onHold), note: "Pending admin review", tone: "bg-file-audio/10 text-file-audio" },
@@ -63,7 +73,7 @@ function Referrals() {
     <div className="max-w-6xl">
       <h1 className="text-3xl font-bold">Referral Program</h1>
       <p className="mt-1 text-muted-foreground">
-        Share your referral link. You earn $0.10 for every new user who signs up with it, plus 10% of their view earnings, credited automatically.
+        Earn 10% commission on your referred creators' eligible view earnings. Signing up alone earns no bonus.
       </p>
 
       <div className="mt-6 rounded-2xl border bg-card p-5">
@@ -73,7 +83,7 @@ function Referrals() {
         </div>
         <div className="mt-4 flex items-center gap-2 rounded-xl bg-muted px-4 py-3">
           <code className="min-w-0 flex-1 truncate font-mono text-sm">{link}</code>
-          <Button variant="ghost" size="icon" aria-label="Copy referral link" className="shrink-0 text-primary" onClick={() => { navigator.clipboard.writeText(link); toast.success("Link copied"); }}><Copy className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="icon" aria-label="Copy referral link" disabled={!link} className="shrink-0 text-primary" onClick={async () => { try { await navigator.clipboard.writeText(link); toast.success("Link copied"); } catch { toast.error("Unable to copy. Please select the link and copy it."); } }}><Copy className="h-4 w-4" /></Button>
         </div>
       </div>
 

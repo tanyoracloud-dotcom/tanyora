@@ -158,6 +158,7 @@ export type Database = {
           premium_until: string | null
           referral_code: string
           referral_earnings: number
+          referral_short_code: string | null
           referred_by: string | null
         }
         Insert: {
@@ -174,6 +175,7 @@ export type Database = {
           premium_until?: string | null
           referral_code?: string
           referral_earnings?: number
+          referral_short_code?: string | null
           referred_by?: string | null
         }
         Update: {
@@ -190,6 +192,7 @@ export type Database = {
           premium_until?: string | null
           referral_code?: string
           referral_earnings?: number
+          referral_short_code?: string | null
           referred_by?: string | null
         }
         Relationships: []
@@ -434,6 +437,7 @@ export type Database = {
         Args: { _balance_delta: number; _blocked: boolean; _id: string }
         Returns: undefined
       }
+      attach_signup_referral: { Args: { _code: string }; Returns: boolean }
       claim_file_view: { Args: { _slug: string }; Returns: boolean }
       credit_zapupi_deposit: {
         Args: {

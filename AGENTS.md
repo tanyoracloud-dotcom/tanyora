@@ -10,6 +10,8 @@
 <!-- LOVABLE:END -->
 
 ## Application rules
+- Referral links use a unique backend-generated short code alongside the legacy code; signup attribution is write-once and authenticated after OAuth, so existing links and referrers remain intact.
+- OAuth uses the managed helper for Cloud preview and the owner's existing provider on its deployed backend; public callbacks attach pending referrals before account navigation.
 - Isolate `/mobileapp` in `mobileapp-review/`; never import Expo or edit production for review. Subdirectories have their own `AGENTS.md`; read them before changing files there.
 - Upload safety uses VPS SQL, full-file ClamAV and an Nginx guard. Verify capacity against the exact daemon config; retryable scan failures stay private, not permanently blocked. Audited recovery must rescan files and preserve report/admin holds across copies; clients cannot protect old APKs/signed URLs.
 - Content-safety schema extensions use a narrowly typed client in src/lib/content-safety.ts; never edit generated backend client/types to add moderation fields.

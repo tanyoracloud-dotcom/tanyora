@@ -21,7 +21,7 @@ export const Route = createFileRoute("/_authenticated/earnings")({
 
 const plans = [
   { id: "view" as const, name: "View earnings", desc: "4.00 USD per 1,000 eligible views on your shared files." },
-  { id: "referral" as const, name: "Referral earnings", desc: "0.10 USD for every new user who signs up with your referral link." },
+  { id: "referral" as const, name: "Referral commission", desc: "10% of your referred creators' eligible view earnings. No signup bonus." },
 ];
 
 function Earnings() {

@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useInstalledApp } from "@/lib/app-mode";
 import { PAYOUT_METHODS_SENTENCE } from "@/lib/payouts";
+import { lovable } from "@/integrations/lovable";
+import { validReferralCode } from "@/lib/referrals";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: z.object({ mode: z.enum(["login", "signup"]).optional(), ref: z.string().max(20).optional() }),
@@ -42,10 +44,26 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => { if (data.session) navigate({ to: "/dashboard" }); });
-    const { data } = supabase.auth.onAuthStateChange((e, s) => { if (e === "SIGNED_IN" && s) setTimeout(() => navigate({ to: "/dashboard", replace: true }), 0); });
+    const code = validReferralCode(search.ref);
+    if (code) sessionStorage.setItem("tanyora_ref", code);
+    let finishing = false;
+    async function finish() {
+      if (finishing) return;
+      finishing = true;
+      try {
+        const pending = validReferralCode(sessionStorage.getItem("tanyora_ref") ?? undefined);
+        if (pending) {
+          const { error } = await supabase.rpc("attach_signup_referral", { _code: pending });
+          if (error) throw error;
+          sessionStorage.removeItem("tanyora_ref");
+        }
+        await navigate({ to: "/dashboard", replace: true });
+      } catch { finishing = false; setBusy(false); setErr("Unable to finish your invitation. Please try signing in again."); }
+    }
+    supabase.auth.getSession().then(({ data }) => { if (data.session) void finish(); });
+    const { data } = supabase.auth.onAuthStateChange((e, s) => { if (e === "SIGNED_IN" && s) setTimeout(() => { void finish(); }, 0); });
     return () => data.subscription.unsubscribe();
-  }, [navigate]);
+  }, [navigate, search.ref]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -54,15 +72,15 @@ function AuthPage() {
     if (mode === "signup") {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(), password,
-        options: { emailRedirectTo: window.location.origin + "/dashboard", data: { ref: search.ref ?? "", display_name: name.trim() || undefined } },
+        options: { emailRedirectTo: window.location.origin + "/auth", data: { ref: validReferralCode(search.ref) ?? sessionStorage.getItem("tanyora_ref") ?? "", display_name: name.trim() || undefined } },
       });
       if (error) setErr(friendly(error.message));
       else if (data.user && data.user.identities?.length === 0) setErr(friendly("already registered"));
-      else if (data.session) { toast.success("Account created", { description: "Welcome to Tanyora!" }); navigate({ to: "/dashboard", replace: true }); }
+      else if (data.session) { toast.success("Account created", { description: "Welcome to Tanyora!" }); }
       else setSent(true);
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (error) setErr(friendly(error.message)); else navigate({ to: "/dashboard", replace: true });
+      if (error) setErr(friendly(error.message));
     }
     } catch (x) { setErr(x instanceof Error ? x.message : "Something went wrong. Please try again."); }
     finally { setBusy(false); }
@@ -70,12 +88,17 @@ function AuthPage() {
 
   async function google() {
     setErr(null); setBusy(true);
-    if (search.ref) localStorage.setItem("tanyora_ref", search.ref);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin + "/auth", queryParams: { prompt: "select_account" } },
-    });
-    if (error) { setErr(friendly(error.message)); setBusy(false); }
+    const ref = validReferralCode(search.ref);
+    if (ref) sessionStorage.setItem("tanyora_ref", ref);
+    try {
+      const redirectTo = window.location.origin + "/auth";
+      // The owner's deployed backend uses its own OAuth credentials; preview uses managed OAuth.
+      const ownBackend = new URL(import.meta.env['VITE_SUPABASE_URL']).hostname.endsWith("tanyora.com");
+      const result = ownBackend
+        ? await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo, queryParams: { prompt: "select_account" } } })
+        : await lovable.auth.signInWithOAuth("google", { redirect_uri: redirectTo, extraParams: { prompt: "select_account" } });
+      if (result.error) { setErr(friendly(result.error.message)); setBusy(false); }
+    } catch { setErr("Google sign-in could not start. Please try again."); setBusy(false); }
   }
 
   return (

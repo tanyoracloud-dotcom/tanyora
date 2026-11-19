@@ -141,6 +141,13 @@
       "when": 1795077313882,
       "tag": "0019_earning_percent_setting",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795078105883,
+      "tag": "0020_commission_only_short_referrals",
+      "breakpoints": true
     }
   ]
 }

@@ -40,6 +40,7 @@ import { Route as AuthenticatedReferralsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedSharedRouteImport } from './routes/_authenticated/shared'
 import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticated/support'
 import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated/wallet'
+import { Route as RCodeRouteImport } from './routes/r.$code'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as AuthenticatedContentConvertRouteImport } from './routes/_authenticated/content_.convert'
 import { Route as ApiPublicDeleteAccountRouteImport } from './routes/api/public/delete-account'
@@ -199,6 +200,11 @@ const AuthenticatedWalletRoute = AuthenticatedWalletRouteImport.update({
   path: '/wallet',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const RCodeRoute = RCodeRouteImport.update({
+  id: '/r/$code',
+  path: '/r/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SSlugRoute = SSlugRouteImport.update({
   id: '/s/$slug',
   path: '/s/$slug',
@@ -252,6 +258,7 @@ export interface FileRoutesByFullPath {
   '/shared': typeof AuthenticatedSharedRoute
   '/support': typeof AuthenticatedSupportRoute
   '/wallet': typeof AuthenticatedWalletRoute
+  '/r/$code': typeof RCodeRoute
   '/s/$slug': typeof SSlugRoute
   '/content/convert': typeof AuthenticatedContentConvertRoute
   '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
@@ -288,6 +295,7 @@ export interface FileRoutesByTo {
   '/shared': typeof AuthenticatedSharedRoute
   '/support': typeof AuthenticatedSupportRoute
   '/wallet': typeof AuthenticatedWalletRoute
+  '/r/$code': typeof RCodeRoute
   '/s/$slug': typeof SSlugRoute
   '/content/convert': typeof AuthenticatedContentConvertRoute
   '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
@@ -326,6 +334,7 @@ export interface FileRoutesById {
   '/_authenticated/shared': typeof AuthenticatedSharedRoute
   '/_authenticated/support': typeof AuthenticatedSupportRoute
   '/_authenticated/wallet': typeof AuthenticatedWalletRoute
+  '/r/$code': typeof RCodeRoute
   '/s/$slug': typeof SSlugRoute
   '/_authenticated/content_/convert': typeof AuthenticatedContentConvertRoute
   '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
@@ -364,6 +373,7 @@ export interface FileRouteTypes {
     | '/shared'
     | '/support'
     | '/wallet'
+    | '/r/$code'
     | '/s/$slug'
     | '/content/convert'
     | '/api/public/delete-account'
@@ -400,6 +410,7 @@ export interface FileRouteTypes {
     | '/shared'
     | '/support'
     | '/wallet'
+    | '/r/$code'
     | '/s/$slug'
     | '/content/convert'
     | '/api/public/delete-account'
@@ -437,6 +448,7 @@ export interface FileRouteTypes {
     | '/_authenticated/shared'
     | '/_authenticated/support'
     | '/_authenticated/wallet'
+    | '/r/$code'
     | '/s/$slug'
     | '/_authenticated/content_/convert'
     | '/api/public/delete-account'
@@ -464,6 +476,7 @@ export interface RootRouteChildren {
   RefundsRoute: typeof RefundsRoute
   SecurityRoute: typeof SecurityRoute
   TermsRoute: typeof TermsRoute
+  RCodeRoute: typeof RCodeRoute
   SSlugRoute: typeof SSlugRoute
   ApiPublicDeleteAccountRoute: typeof ApiPublicDeleteAccountRoute
   ApiPublicZapupiWebhookRoute: typeof ApiPublicZapupiWebhookRoute
@@ -688,6 +701,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWalletRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/r/$code': {
+      id: '/r/$code'
+      path: '/r/$code'
+      fullPath: '/r/$code'
+      preLoaderRoute: typeof RCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/s/$slug': {
       id: '/s/$slug'
       path: '/s/$slug'
@@ -773,6 +793,7 @@ const rootRouteChildren: RootRouteChildren = {
   RefundsRoute: RefundsRoute,
   SecurityRoute: SecurityRoute,
   TermsRoute: TermsRoute,
+  RCodeRoute: RCodeRoute,
   SSlugRoute: SSlugRoute,
   ApiPublicDeleteAccountRoute: ApiPublicDeleteAccountRoute,
   ApiPublicZapupiWebhookRoute: ApiPublicZapupiWebhookRoute,
