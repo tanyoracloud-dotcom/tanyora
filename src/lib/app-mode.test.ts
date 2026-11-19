@@ -7,6 +7,12 @@ describe("installed app subscriptions", () => {
   });
 });
 describe("hostRedirect", () => {
+  it("keeps account paths on an isolated preview host", () => {
+    for (const path of ["/auth", "/dashboard", "/referrals", "/plans"]) {
+      expect(hostRedirect("localhost:8080", path, M, W)).toBeNull();
+      expect(hostRedirect("preview.example", path, M, W)).toBeNull();
+    }
+  });
   it("keeps landing on main domain", () => expect(hostRedirect("tanyora.com", "/", M, W)).toBeNull());
   it("keeps share links on main domain", () => expect(hostRedirect("tanyora.com", "/s/abc", M, W)).toBeNull());
   it("sends login on main to subdomain", () => expect(hostRedirect("tanyora.com", "/auth", M, W)).toBe("https://app.tanyora.com/auth"));
