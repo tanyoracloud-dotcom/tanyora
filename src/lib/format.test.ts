@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fileMetadata, formatFileDate } from "./format";
+import { countedViews, fileMetadata, formatFileDate } from "./format";
 
 const file = { size: 348569, created_at: "2026-10-13T10:00:00Z", views: 42 };
 
@@ -12,5 +12,24 @@ describe("file metadata", () => {
   });
   it("uses upload dates instead of negative relative times", () => {
     expect(formatFileDate("2026-10-14T10:00:00Z")).toBe("14 Oct 2026");
+  });
+});
+
+describe("counted views percentage", () => {
+  it("shows the admin-set share of recorded views", () => {
+    expect(countedViews(100, 95)).toBe(95);
+    expect(countedViews(100, 94)).toBe(94);
+  });
+  it("leaves views untouched at 100 percent", () => {
+    expect(countedViews(100, 100)).toBe(100);
+    expect(countedViews(42)).toBe(42);
+  });
+  it("never rounds a partial view up", () => {
+    expect(countedViews(7, 95)).toBe(6);
+    expect(countedViews(1, 95)).toBe(0);
+  });
+  it("applies the same share to every day of a weekly chart", () => {
+    const recorded = [9, 9, 9, 9, 9, 9, 9];
+    expect(recorded.reduce((s, v) => s + countedViews(v, 95), 0)).toBe(56);
   });
 });
