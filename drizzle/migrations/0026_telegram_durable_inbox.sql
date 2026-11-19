@@ -1,0 +1,3 @@
+ALTER TABLE public.telegram_deliveries ADD COLUMN IF NOT EXISTS payload jsonb, ADD COLUMN IF NOT EXISTS state text NOT NULL DEFAULT 'pending', ADD COLUMN IF NOT EXISTS attempts integer NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS result text, ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE public.telegram_deliveries ADD COLUMN IF NOT EXISTS telegram_id bigint;
+ALTER TABLE public.telegram_deliveries ADD COLUMN IF NOT EXISTS received_at timestamptz NOT NULL DEFAULT now();

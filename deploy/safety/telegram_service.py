@@ -1,0 +1,246 @@
+"""VPS-only Telegram transport. Secrets and private identities never enter web bundles."""
+import hashlib
+import hmac
+import json
+import os
+import re
+import tempfile
+import threading
+import time
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
+import requests
+import drive_provider as drive
+from service import db
+
+BOTS = {'profile': 'TELEGRAM_PROFILE_BOT_TOKEN', 'upload': 'TELEGRAM_VIDEO_UPLOADER_BOT_TOKEN', 'oc': 'TELEGRAM_OC_LINK_BOT_TOKEN'}
+MAX_TELEGRAM_BYTES = 20 * 1024 * 1024
+
+def token(bot):
+    return os.environ[BOTS[bot]]
+
+def webhook_secret(bot):
+    return hashlib.sha256(('tanyora-telegram-webhook:' + token(bot)).encode()).hexdigest()
+
+def api(bot, method, data):
+    response = requests.post('https://api.telegram.org/bot' + token(bot) + '/' + method, json=data, timeout=(10, 60))
+    try:
+        body = response.json()
+        if not response.ok or not body.get('ok'):
+            raise RuntimeError('Telegram request failed (HTTP %s)' % response.status_code)
+        return body.get('result')
+    finally:
+        response.close()
+
+def private_message(update):
+    message = update.get('message') or {}
+    chat, sender = message.get('chat') or {}, message.get('from') or {}
+    if chat.get('type') != 'private' or not isinstance(sender.get('id'), int) or chat.get('id') != sender['id'] or sender.get('is_bot'):
+        return None
+    return message
+
+def source_slug(value):
+    try:
+        url = urlsplit(value.strip())
+        if url.scheme != 'https' or url.hostname not in ('tanyora.com', 'www.tanyora.com', 'app.tanyora.com') or url.username or url.password:
+            return None
+        match = re.fullmatch(r'/s/([A-Za-z0-9_-]{1,100})/?', url.path)
+        return match.group(1) if match else None
+    except ValueError:
+        return None
+
+def connected(cur, telegram_id):
+    cur.execute('SELECT p.id FROM public.telegram_accounts t JOIN public.profiles p ON p.id=t.user_id WHERE t.telegram_id=%s AND NOT p.blocked', (telegram_id,))
+    row = cur.fetchone()
+    return row[0] if row else None
+
+def pair(cur, telegram_id, code):
+    if not re.fullmatch(r'[a-f0-9]{32}', code):
+        return False
+    cur.execute('DELETE FROM public.telegram_pairing WHERE code_hash=%s AND expires_at>now() RETURNING user_id', (hashlib.sha256(code.encode()).hexdigest(),))
+    row = cur.fetchone()
+    if not row:
+        return False
+    # A new, verified pairing revokes previous bindings on either side.
+    cur.execute('DELETE FROM public.telegram_accounts WHERE user_id=%s OR telegram_id=%s', (row[0], telegram_id))
+    cur.execute('INSERT INTO public.telegram_accounts(telegram_id,user_id) VALUES(%s,%s)', (telegram_id, row[0]))
+    return True
+
+def profile(cur, owner):
+    cur.execute('SELECT display_name,balance,referral_earnings,coalesce(referral_random_code,referral_code) FROM public.profiles WHERE id=%s', (owner,))
+    name, balance, commission, code = cur.fetchone()
+    cur.execute('SELECT count(*),coalesce(sum(size),0),coalesce(sum(views),0) FROM public.files WHERE owner_id=%s', (owner,))
+    files, size, raw_views = cur.fetchone()
+    cur.execute('SELECT coalesce((SELECT earning_percent FROM public.payout_settings WHERE id),100)')
+    percent = cur.fetchone()[0]
+    cur.execute('SELECT count(*) FROM public.profiles WHERE referred_by=%s', (owner,))
+    referrals = cur.fetchone()[0]
+    return ('Tanyora • %s\nFiles: %s\nStored: %.1f MB\nCounted views: %s (%s%% of eligible views)\nReferrals: %s\nReferral commission: $%.4f\nBalance: $%.4f\nReferral link: https://tanyora.com/r/%s\nNo signup bonus. Commission: 10%%.' % (name or 'Your account', files, size / 1024**2, int(raw_views * percent / 100), percent, referrals, commission, balance, code))
+
+def convert(cur, owner, slug):
+    cur.execute('SELECT id,owner_id,name,file_type,mime,size,storage_path FROM public.files WHERE slug=%s AND public.file_is_shareable(id) FOR UPDATE', (slug,))
+    row = cur.fetchone()
+    if not row:
+        return 'This link is unavailable, expired or awaiting safety checks.'
+    fid, original, name, kind, mime, size, path = row
+    if str(original) == str(owner):
+        return 'This file already belongs to your account.\nhttps://tanyora.com/s/' + slug
+    cur.execute("SELECT slug FROM public.files WHERE owner_id=%s AND parent_file_id=%s AND source='converted' LIMIT 1", (owner, fid))
+    existing = cur.fetchone()
+    if existing:
+        return 'Your share link:\nhttps://tanyora.com/s/' + existing[0]
+    cur.execute("INSERT INTO public.files(owner_id,name,file_type,mime,size,storage_path,source,parent_file_id) VALUES(%s,%s,%s,%s,%s,%s,'converted',%s) RETURNING slug", (owner, name, kind, mime, size, path, fid))
+    return 'Your converted file is in My Files.\nhttps://tanyora.com/s/' + cur.fetchone()[0]
+
+def upload(bot, update_id, owner, media):
+    size = media.get('file_size', 0)
+    if not isinstance(size, int) or not 0 < size <= MAX_TELEGRAM_BYTES:
+        return None, 'Telegram uploads support videos up to 20 MB here. Use the Tanyora app or website for larger files.'
+    mime = media.get('mime_type', 'video/mp4')
+    name = os.path.basename(media.get('file_name', 'telegram-video.mp4'))[:180]
+    if not mime.startswith('video/') or not re.search(r'\.(mp4|mov|mkv|webm|avi|m4v)$', name, re.I):
+        return None, 'Send a supported video file (MP4, MOV, MKV, WEBM, AVI or M4V).'
+    with db() as conn, conn.cursor() as cur:
+        cur.execute('SELECT file_id FROM public.telegram_inbox WHERE bot=%s AND update_id=%s', (bot, update_id))
+        saved = cur.fetchone()
+        if saved and saved[0]:
+            return saved[0], None
+    remote = api(bot, 'getFile', {'file_id': media['file_id']})
+    remote_path = remote.get('file_path', '')
+    if not re.fullmatch(r'[A-Za-z0-9_./-]+', remote_path) or '..' in remote_path.split('/'):
+        raise RuntimeError('Invalid Telegram file path')
+    path = str(owner) + '/telegram-' + str(uuid.uuid4()) + '-' + name
+    with tempfile.TemporaryFile() as temporary:
+        with requests.get('https://api.telegram.org/file/bot' + token(bot) + '/' + remote_path, stream=True, timeout=(10, 90)) as response:
+            if not response.ok:
+                raise RuntimeError('Telegram download unavailable')
+            total = 0
+            for chunk in response.iter_content(65536):
+                total += len(chunk)
+                if total > size or total > MAX_TELEGRAM_BYTES:
+                    raise RuntimeError('Invalid video size')
+                temporary.write(chunk)
+        if total != size:
+            raise RuntimeError('Incomplete video download')
+        temporary.seek(0)
+        drive_id = drive.upload(temporary, name, mime, size)
+    try:
+        with db() as conn, conn.cursor() as cur:
+            if str(connected(cur, media['_telegram_id'])) != str(owner):
+                raise PermissionError('Account disconnected')
+            cur.execute('INSERT INTO public.drive_objects(storage_path,drive_id,owner_id,size,mime) VALUES(%s,%s,%s,%s,%s)', (path, drive_id, owner, size, mime))
+            cur.execute("INSERT INTO public.files(owner_id,name,file_type,mime,size,storage_path,source) VALUES(%s,%s,'video',%s,%s,%s,'original') RETURNING id", (owner, name, mime, size, path))
+            fid = cur.fetchone()[0]
+            cur.execute('UPDATE public.telegram_inbox SET file_id=%s WHERE bot=%s AND update_id=%s', (fid, bot, update_id))
+        return fid, None
+    except Exception:
+        drive.delete(drive_id)
+        raise
+
+def process(bot, update_id, payload, saved_file):
+    message = private_message(payload)
+    if not message:
+        return None, True
+    telegram_id = message['from']['id']
+    text = message.get('text', '').strip()
+    command, _, argument = text.partition(' ')
+    command = command.split('@')[0].lower()
+    with db() as conn, conn.cursor() as cur:
+        if command == '/api':
+            return ('Account connected. All official Tanyora bots now use this account. Use /profile, send a video to Video Uploader, or send a Tanyora link to OC Converter.' if pair(cur, telegram_id, argument.strip()) else 'Code invalid or expired. Create a new connection code in website Bot Info.'), True
+        if command in ('/start', '/help'):
+            return 'Tanyora\nConnect: https://app.tanyora.com/bot-info\n/api <connection code> — connect all bots\n/profile — account information\n/disconnect — disconnect all bots\nVideo Uploader: send a video (up to 20 MB)\nOC Converter: send a Tanyora share link', True
+        owner = connected(cur, telegram_id)
+        if not owner:
+            return 'Connect your account first: https://app.tanyora.com/bot-info', True
+        if command == '/disconnect':
+            cur.execute('DELETE FROM public.telegram_accounts WHERE telegram_id=%s', (telegram_id,))
+            return 'All Telegram bots disconnected from your Tanyora account.', True
+        if bot == 'profile' or command == '/profile':
+            return profile(cur, owner), True
+        if bot == 'oc':
+            slug = source_slug(argument if command == '/convert' else text)
+            return (convert(cur, owner, slug) if slug else 'Send an HTTPS Tanyora share link: https://tanyora.com/s/…'), True
+    if bot == 'upload':
+        media = message.get('video') or message.get('document')
+        if not media:
+            return 'Send a video to upload it to your Tanyora account (up to 20 MB).', True
+        media = {**media, '_telegram_id': telegram_id}
+        fid, error = (saved_file, None) if saved_file else upload(bot, update_id, owner, media)
+        if error:
+            return error, True
+        with db() as conn, conn.cursor() as cur:
+            cur.execute('SELECT slug,scan_status,public.file_is_shareable(id) FROM public.files WHERE id=%s AND owner_id=%s', (fid, owner))
+            row = cur.fetchone()
+        if not row:
+            return 'File no longer available.', True
+        slug, scan, ready = row
+        if ready:
+            return 'Video uploaded to My Files on the app and website.\nhttps://tanyora.com/s/' + slug, True
+        if scan in ('pending', 'scanning'):
+            return None, False
+        return 'Upload is in My Files, but sharing is blocked by safety checks. Check your website file status.', True
+    return 'Use /help for available commands.', True
+
+def worker():
+    while True:
+        try:
+            with db() as lease, lease.cursor() as cur:
+                cur.execute('SELECT pg_try_advisory_lock(3199003)')
+                if not cur.fetchone()[0]:
+                    time.sleep(5)
+                    continue
+                cur.execute("SELECT bot,update_id,payload,file_id,result FROM public.telegram_inbox WHERE state='pending' AND attempts<5 AND updated_at<now()-interval '3 seconds' ORDER BY updated_at LIMIT 1")
+                row = cur.fetchone()
+                if not row:
+                    time.sleep(3)
+                    continue
+                bot, update_id, payload, fid, result = row
+                try:
+                    if result is None:
+                        result, done = process(bot, update_id, payload, fid)
+                        if not done:
+                            cur.execute('UPDATE public.telegram_inbox SET updated_at=now() WHERE bot=%s AND update_id=%s', (bot, update_id)); lease.commit(); continue
+                        cur.execute('UPDATE public.telegram_inbox SET result=%s WHERE bot=%s AND update_id=%s', (result, bot, update_id)); lease.commit()
+                    message = private_message(payload)
+                    if result and message:
+                        api(bot, 'sendMessage', {'chat_id': message['chat']['id'], 'text': result})
+                    cur.execute("UPDATE public.telegram_inbox SET state='done',payload='{}',updated_at=now() WHERE bot=%s AND update_id=%s", (bot, update_id))
+                except Exception:
+                    # No provider URLs, message text, identities or credentials in logs.
+                    cur.execute('UPDATE public.telegram_inbox SET attempts=attempts+1,updated_at=now() WHERE bot=%s AND update_id=%s', (bot, update_id))
+                lease.commit()
+        except Exception:
+            time.sleep(5)
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        self.send_response(200 if self.path == '/health' else 404); self.end_headers()
+
+    def do_POST(self):
+        bot = self.path.removeprefix('/api/public/telegram/').strip('/')
+        if bot not in BOTS or not hmac.compare_digest(self.headers.get('X-Telegram-Bot-Api-Secret-Token', ''), webhook_secret(bot)):
+            self.send_response(401); self.end_headers(); return
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+            if not 0 < length <= 65536:
+                raise ValueError('Invalid body')
+            payload = json.loads(self.rfile.read(length))
+            update_id = payload.get('update_id')
+            if not isinstance(update_id, int):
+                raise ValueError('Invalid update')
+            with db() as conn, conn.cursor() as cur:
+                cur.execute('INSERT INTO public.telegram_inbox(bot,update_id,payload) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING', (bot, update_id, json.dumps(payload)))
+            self.send_response(200); self.end_headers()
+        except (ValueError, TypeError):
+            self.send_response(400); self.end_headers()
+        except Exception:
+            self.send_response(503); self.end_headers()
+
+if __name__ == '__main__':
+    threading.Thread(target=worker, daemon=True).start()
+    ThreadingHTTPServer(('127.0.0.1', 3201), Handler).serve_forever()

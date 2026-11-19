@@ -326,6 +326,132 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_accounts: {
+        Row: {
+          connected_at: string
+          telegram_id: number
+          user_id: string
+        }
+        Insert: {
+          connected_at?: string
+          telegram_id: number
+          user_id: string
+        }
+        Update: {
+          connected_at?: string
+          telegram_id?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      telegram_deliveries: {
+        Row: {
+          attempts: number
+          bot: string
+          file_id: string | null
+          payload: Json | null
+          received_at: string
+          result: string | null
+          state: string
+          telegram_id: number | null
+          update_id: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          bot: string
+          file_id?: string | null
+          payload?: Json | null
+          received_at?: string
+          result?: string | null
+          state?: string
+          telegram_id?: number | null
+          update_id: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          bot?: string
+          file_id?: string | null
+          payload?: Json | null
+          received_at?: string
+          result?: string | null
+          state?: string
+          telegram_id?: number | null
+          update_id?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      telegram_inbox: {
+        Row: {
+          attempts: number
+          bot: string
+          file_id: string | null
+          payload: Json
+          result: string | null
+          state: string
+          update_id: number
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          bot: string
+          file_id?: string | null
+          payload: Json
+          result?: string | null
+          state?: string
+          update_id: number
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          bot?: string
+          file_id?: string | null
+          payload?: Json
+          result?: string | null
+          state?: string
+          update_id?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      telegram_offsets: {
+        Row: {
+          bot: string
+          next_update: number
+        }
+        Insert: {
+          bot: string
+          next_update?: number
+        }
+        Update: {
+          bot?: string
+          next_update?: number
+        }
+        Relationships: []
+      }
+      telegram_pairing: {
+        Row: {
+          code_hash: string
+          expires_at: string
+          user_id: string
+        }
+        Insert: {
+          code_hash: string
+          expires_at: string
+          user_id: string
+        }
+        Update: {
+          code_hash?: string
+          expires_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -519,6 +645,7 @@ export type Database = {
       attach_signup_referral: { Args: { _code: string }; Returns: boolean }
       channel_links: { Args: never; Returns: Json }
       claim_file_view: { Args: { _slug: string }; Returns: boolean }
+      create_telegram_pairing: { Args: never; Returns: string }
       credit_zapupi_deposit: {
         Args: {
           _order_id: string

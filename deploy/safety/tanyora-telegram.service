@@ -1,0 +1,19 @@
+[Unit]
+Description=Tanyora Telegram account and upload worker
+After=network-online.target docker.service tanyora-safety.service
+Requires=docker.service
+[Service]
+Type=simple
+WorkingDirectory=/opt/tanyora-safety
+EnvironmentFile=/opt/tanyora-safety/service.env
+EnvironmentFile=/opt/tanyora-safety/telegram.env
+ExecStart=/usr/bin/python3 /opt/tanyora-safety/telegram_service.py
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+MemoryMax=250M
+[Install]
+WantedBy=multi-user.target

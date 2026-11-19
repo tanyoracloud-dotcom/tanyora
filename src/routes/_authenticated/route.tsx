@@ -27,6 +27,7 @@ const nav = [
   { to: "/wallet", label: "Wallet", icon: IndianRupee },
   { to: "/oc-bonus", label: "OC Bonus", icon: Gift },
   { to: "/referrals", label: "Referrals", icon: Users },
+  { to: "/bot-info", label: "Bot Info", icon: Share2 },
   { to: "/profile", label: "Profile", icon: User },
   { to: "/support", label: "Support", icon: LifeBuoy },
 ] as const;
