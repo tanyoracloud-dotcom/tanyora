@@ -610,3 +610,7 @@ html.in-app, html.in-app body { overscroll-behavior-y: none; }
   .account-web .account-header-brand { display: none; }
   .account-web .account-header::before { content: 'Your workspace'; color: var(--muted-foreground); font-size: 13px; }
 }
+.website-phone.website-phone-shot { padding:0; background:var(--card); }
+.website-phone-shot img { width:100%; height:100%; object-fit:cover; object-position:top; display:block; }
+.website-previews:has(.website-phone-shot) { grid-template-columns:repeat(2,minmax(0,280px)); justify-content:center; }
+.website-phone.website-phone-shot, .website-previews .website-phone.website-phone-shot { height:auto; aspect-ratio:867/1525; }
