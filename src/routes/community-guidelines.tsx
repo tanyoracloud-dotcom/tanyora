@@ -17,9 +17,9 @@ function CG() {
         { id: "respect", title: "Respect people", body: <p>Never share someone's private photos, videos, phone number, address or documents without their clear consent. No harassment, hate, threats or bullying.</p> },
         { id: "kids", title: "Protect children", body: <p>Nothing that sexualises or harms a child, ever. We report this to the police. See <Link to="/child-safety">Child Safety Standards</Link>.</p> },
         { id: "safe", title: "Keep it safe", body: <p>No scams, malware, fake offers, violence, terrorism, drugs or weapons. No adult or pornographic content.</p> },
-        { id: "honest", title: "Earn honestly", body: <p>Rewards are for real people viewing your links. Bots, fake accounts and click tricks lead to a ban and loss of all rewards.</p> },
+        { id: "honest", title: "Use the service honestly", body: <p>Bots, fake accounts, automated traffic and attempts to bypass access restrictions may lead to an account ban.</p> },
         { id: "report", title: "Speak up", body: <p>See something wrong? Tap Report under the file in the app or use <Link to="/content-reporting">Report content</Link>. Reports can be anonymous.</p> },
-        { id: "consequences", title: "Consequences", body: <p>Breaking these guidelines can lead to content removal, account suspension, a permanent ban, loss of rewards and, for crimes, a report to the authorities.</p> },
+        { id: "consequences", title: "Consequences", body: <p>Breaking these guidelines can lead to content removal, account suspension, a permanent ban and, for crimes, a report to the authorities.</p> },
       ]}
     />
   );

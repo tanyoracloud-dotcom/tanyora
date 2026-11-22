@@ -80,7 +80,7 @@ function Earnings() {
   return (
     <div className="max-w-6xl">
       <h1 className="text-3xl font-bold">Earnings</h1>
-      <p className="mt-1 text-muted-foreground">Your plan and payout history.</p>
+      <p className="mt-1 text-muted-foreground">Your plan and payout history. <Link to="/website-financial-policy" className="text-primary underline">Creator &amp; financial policy</Link></p>
 
       <div className="mt-6"><EarningShareNotice /></div>
 

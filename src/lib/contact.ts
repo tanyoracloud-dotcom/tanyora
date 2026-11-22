@@ -10,6 +10,7 @@ export const CONTACT_TOPICS = [
   { value: "privacy", label: "Privacy & data" },
   { value: "business", label: "Business & partnerships" },
 ] as const;
+export const contactTopics = (includeFinancial = true) => CONTACT_TOPICS.filter((topic) => includeFinancial || topic.value !== "payout");
 export const topicLabel = (v: string) => CONTACT_TOPICS.find((t) => t.value === v)?.label ?? v;
 
 export const contactSchema = z.object({

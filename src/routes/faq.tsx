@@ -3,7 +3,7 @@ import { LegalPage } from "@/components/LegalPage";
 import { pageHead } from "@/lib/site";
 
 export const Route = createFileRoute("/faq")({
-  head: () => pageHead("Help & FAQ", "Answers to common questions about Tanyora storage, sharing, safety, rewards and accounts.", "/faq"),
+  head: () => pageHead("Help & FAQ", "Answers to common questions about Tanyora storage, sharing, safety and accounts.", "/faq"),
   component: FAQ,
 });
 
@@ -12,8 +12,6 @@ const qs: { q: string; a: React.ReactNode }[] = [
   { q: "Are my files private?", a: "Yes. Files are stored privately and can only be opened through share links you create. You can set links to expire after 1 hour, 24 hours, 7 days or 30 days." },
   { q: "How do I delete a file or stop a share link?", a: "Open My Files, tap the three dots on the file and choose Move to Trash. The share link stops working immediately." },
   { q: "Why does the share link open in the app?", a: "Shared files open in the Tanyora Android app for the best playback and safety. If the app is not installed you will be sent to Google Play." },
-  { q: "How do rewards work?", a: <>Eligible users earn from genuine views of their links or new signups through their referral link. Fake traffic is not allowed. See the <Link to="/terms">Terms</Link>.</> },
-  { q: "How do I withdraw?", a: "On the website, open Earnings once you reach the minimum balance and choose UPI, PayPal, Bank Transfer or USDT. Payouts are reviewed manually." },
   { q: "What content is not allowed?", a: <>Pirated, sexual, abusive, violent, illegal or harmful content. Read the <Link to="/acceptable-use">Acceptable Use Policy</Link>.</> },
   { q: "How do I report a file?", a: <>Tap Report under the file in the app, or use <Link to="/content-reporting">Report content</Link>. No account needed.</> },
   { q: "Someone shared my private photos or video. What do I do?", a: <>Report it to us immediately — we act within 24 hours — and file a complaint at <a href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">cybercrime.gov.in</a> or call 1930.</> },

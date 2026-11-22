@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { CheckCircle2, Send } from "lucide-react";
 import { toast } from "sonner";
-import { contactSchema, contactTable, CONTACT_TOPICS } from "@/lib/contact";
+import { contactSchema, contactTable, contactTopics } from "@/lib/contact";
 import { currentUserId } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-export function ContactForm() {
+export function ContactForm({ includeFinancialTopics = true }: { includeFinancialTopics?: boolean }) {
   const [f, setF] = useState({ name: "", email: "", topic: "general", message: "" });
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -46,7 +46,7 @@ export function ContactForm() {
       </div>
       <label className={field}>Topic
         <select value={f.topic} onChange={set("topic")} className="h-11 w-full rounded-xl border bg-background px-3 text-sm font-normal">
-          {CONTACT_TOPICS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          {contactTopics(includeFinancialTopics).map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
         </select>
       </label>
       <label className={field}>Message<Textarea value={f.message} onChange={set("message")} maxLength={2000} rows={6} placeholder="How can we help?" className="rounded-xl font-normal" />

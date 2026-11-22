@@ -6,7 +6,7 @@ import { OfficialReporting } from "@/components/LegalDoc";
 import { pageHead, site } from "@/lib/site";
 
 export const Route = createFileRoute("/contact")({
-  head: () => pageHead("Contact Support", "Contact the Tanyora support team about your account, files, payouts, privacy or safety.", "/contact"),
+  head: () => pageHead("Contact Support", "Contact the Tanyora support team about your account, files, privacy or safety.", "/contact"),
   component: ContactPage,
 });
 
@@ -20,7 +20,7 @@ const quick = [
 function ContactPage() {
   return (
     <LegalPage title="Contact Support">
-      <p className="text-[15px]">We're here to help with your account, files, payouts and privacy. Pick a quick option or send us a message.</p>
+      <p className="text-[15px]">We're here to help with your account, files and privacy. Pick a quick option or send us a message.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         {quick.map((q) => (
           <Link key={q.to} to={q.to} className="flex items-start gap-3 rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-accent/30">
@@ -30,7 +30,7 @@ function ContactPage() {
         ))}
       </div>
       <div className="grid gap-5 lg:grid-cols-[1fr_260px]">
-        <ContactForm />
+        <ContactForm includeFinancialTopics={false} />
         <aside className="space-y-3">
           <div className="rounded-2xl border bg-card p-4"><Clock className="h-5 w-5 text-primary" /><p className="mt-2 font-semibold text-foreground">Response time</p><p className="text-xs">We usually reply within 24–48 hours, Monday to Saturday.</p></div>
           <div className="rounded-2xl border bg-card p-4"><Mail className="h-5 w-5 text-primary" /><p className="mt-2 font-semibold text-foreground">Email</p><a className="break-all text-xs text-primary underline" href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a></div>

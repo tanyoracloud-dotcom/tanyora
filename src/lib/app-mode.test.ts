@@ -2,6 +2,10 @@ import { describe, it, expect } from "vitest";
 import { hostRedirect, WEB_ONLY_PATHS } from "./app-mode";
 const M = "https://tanyora.com", W = "https://app.tanyora.com";
 describe("installed app subscriptions", () => {
+  it("keeps website financial policies outside the installed app", () => {
+    expect(WEB_ONLY_PATHS.includes("/website-financial-policy")).toBe(true);
+    expect(WEB_ONLY_PATHS.includes("/refunds")).toBe(true);
+  });
   it("keeps bot information outside the installed app", () => {
     expect(WEB_ONLY_PATHS.includes("/bot-info")).toBe(true);
   });

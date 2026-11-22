@@ -30,6 +30,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as SecurityRouteImport } from './routes/security'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as WebsiteFinancialPolicyRouteImport } from './routes/website-financial-policy'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedBotInfoRouteImport } from './routes/_authenticated/bot-info'
 import { Route as AuthenticatedContentRouteImport } from './routes/_authenticated/content'
@@ -152,6 +153,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WebsiteFinancialPolicyRoute = WebsiteFinancialPolicyRouteImport.update({
+  id: '/website-financial-policy',
+  path: '/website-financial-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -260,6 +266,7 @@ export interface FileRoutesByFullPath {
   '/refunds': typeof RefundsRoute
   '/security': typeof SecurityRoute
   '/terms': typeof TermsRoute
+  '/website-financial-policy': typeof WebsiteFinancialPolicyRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/bot-info': typeof AuthenticatedBotInfoRoute
   '/content': typeof AuthenticatedContentRoute
@@ -299,6 +306,7 @@ export interface FileRoutesByTo {
   '/refunds': typeof RefundsRoute
   '/security': typeof SecurityRoute
   '/terms': typeof TermsRoute
+  '/website-financial-policy': typeof WebsiteFinancialPolicyRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/bot-info': typeof AuthenticatedBotInfoRoute
   '/content': typeof AuthenticatedContentRoute
@@ -340,6 +348,7 @@ export interface FileRoutesById {
   '/refunds': typeof RefundsRoute
   '/security': typeof SecurityRoute
   '/terms': typeof TermsRoute
+  '/website-financial-policy': typeof WebsiteFinancialPolicyRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/bot-info': typeof AuthenticatedBotInfoRoute
   '/_authenticated/content': typeof AuthenticatedContentRoute
@@ -381,6 +390,7 @@ export interface FileRouteTypes {
     | '/refunds'
     | '/security'
     | '/terms'
+    | '/website-financial-policy'
     | '/admin'
     | '/bot-info'
     | '/content'
@@ -420,6 +430,7 @@ export interface FileRouteTypes {
     | '/refunds'
     | '/security'
     | '/terms'
+    | '/website-financial-policy'
     | '/admin'
     | '/bot-info'
     | '/content'
@@ -460,6 +471,7 @@ export interface FileRouteTypes {
     | '/refunds'
     | '/security'
     | '/terms'
+    | '/website-financial-policy'
     | '/_authenticated/admin'
     | '/_authenticated/bot-info'
     | '/_authenticated/content'
@@ -501,6 +513,7 @@ export interface RootRouteChildren {
   RefundsRoute: typeof RefundsRoute
   SecurityRoute: typeof SecurityRoute
   TermsRoute: typeof TermsRoute
+  WebsiteFinancialPolicyRoute: typeof WebsiteFinancialPolicyRoute
   RCodeRoute: typeof RCodeRoute
   SSlugRoute: typeof SSlugRoute
   ApiPublicDeleteAccountRoute: typeof ApiPublicDeleteAccountRoute
@@ -654,6 +667,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/website-financial-policy': {
+      id: '/website-financial-policy'
+      path: '/website-financial-policy'
+      fullPath: '/website-financial-policy'
+      preLoaderRoute: typeof WebsiteFinancialPolicyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -835,6 +855,7 @@ const rootRouteChildren: RootRouteChildren = {
   RefundsRoute: RefundsRoute,
   SecurityRoute: SecurityRoute,
   TermsRoute: TermsRoute,
+  WebsiteFinancialPolicyRoute: WebsiteFinancialPolicyRoute,
   RCodeRoute: RCodeRoute,
   SSlugRoute: SSlugRoute,
   ApiPublicDeleteAccountRoute: ApiPublicDeleteAccountRoute,
