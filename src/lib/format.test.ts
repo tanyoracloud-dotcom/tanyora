@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { countedViews, fileMetadata, formatFileDate } from "./format";
+import { countedViews, fileMetadata, formatFileDate, viewEarnings } from "./format";
 
 const file = { size: 348569, created_at: "2026-10-13T10:00:00Z", views: 42 };
+
+describe("view earnings chart rate", () => {
+  it("pays $4 per 1,000 counted views for both daily points and totals", () => {
+    const days = [1000, 500, 250];
+    const earnings = days.map(viewEarnings);
+    expect(earnings).toEqual([4, 2, 1]);
+    expect(viewEarnings(days.reduce((sum, views) => sum + views, 0))).toBe(7);
+    expect(earnings.reduce((sum, amount) => sum + amount, 0)).toBe(7);
+    expect(viewEarnings(0)).toBe(0);
+  });
+});
 
 describe("file metadata", () => {
   it("excludes view counts in the installed app", () => {

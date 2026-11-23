@@ -17,6 +17,13 @@ export function money(n: number) {
   return `$${Number(n).toFixed(2)}`;
 }
 
+export const VIEW_RATE_PER_1000 = 4;
+
+/** Convert already-counted views to the website's view-earning amount. */
+export function viewEarnings(views: number) {
+  return views * VIEW_RATE_PER_1000 / 1000;
+}
+
 export function formatFileDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";

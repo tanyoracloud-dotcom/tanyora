@@ -4,8 +4,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-
-export const VIEW_RATE_PER_1000 = 4;
+import { VIEW_RATE_PER_1000 } from "@/lib/format";
+export { VIEW_RATE_PER_1000 } from "@/lib/format";
 
 export function useEarningPercent() {
   return useQuery({

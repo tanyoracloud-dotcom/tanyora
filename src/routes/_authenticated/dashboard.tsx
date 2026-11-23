@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { currentUserId } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { useProfile } from "./route";
-import { money, formatSize, fileMetadata, countedViews } from "@/lib/format";
+import { money, formatSize, fileMetadata, countedViews, viewEarnings } from "@/lib/format";
 import { useEarningPercent } from "@/components/EarningPercent";
 import { ownedFilesOptions } from "@/lib/owned-files";
 export const Route = createFileRoute("/_authenticated/dashboard")({ head: () => pageHead("Home", "Your Tanyora files and storage.", undefined, true), component: Dashboard });
@@ -78,7 +78,7 @@ function Dashboard() {
   const balance = Number(p?.balance ?? 0);
   const paid = Number(p?.paid_total ?? 0);
   const views14 = countedViews(trend.reduce((s, r) => s + r.views, 0), pct);
-  const earnings14 = (views14 / 1000) * 4;
+  const earnings14 = viewEarnings(views14);
   const stats = [
     { icon: Eye, label: "Views · last 14 days", value: views14.toLocaleString(), note: "Eligible activity on your shared links", tone: "primary" as const },
     { icon: Wallet, label: "Available balance", value: money(balance), note: "Ready to request a withdrawal", tone: "success" as const },
@@ -94,7 +94,7 @@ function Dashboard() {
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 sm:flex sm:justify-between"><div className="min-w-0"><h1 className="text-2xl font-bold">Welcome back!</h1><p className="mt-1 text-sm text-muted-foreground">Here's what's happening with your files.</p></div><span className="hidden rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-primary sm:block">Views + Referrals active</span></div>
     <div className="flex gap-2"><Button asChild><Link to="/content" search={{ upload: "document" }}><Upload className="h-4 w-4" />Upload files</Link></Button><Button variant="outline" asChild><Link to="/content"><FolderOpen className="h-4 w-4" />My files</Link></Button></div>
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{stats.map(s => <MetricCard key={s.label} {...s} />)}</div>
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"><div className="min-w-0 space-y-6"><ActivityChart title="Views analytics" value={views14.toLocaleString()} points={points} /><ActivityChart title="View earnings analytics" value={money(earnings14)} points={points.map(p => ({ ...p, value: p.value * 3 / 1000 }))} money /></div>
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"><div className="min-w-0 space-y-6"><ActivityChart title="Views analytics" value={views14.toLocaleString()} points={points} /><ActivityChart title="View earnings analytics" value={money(earnings14)} points={points.map(p => ({ ...p, value: viewEarnings(p.value) }))} money /></div>
       <section className="min-w-0 border-t pt-5"><h2 className="text-base font-semibold">Storage management</h2><div className="my-5 grid grid-cols-[minmax(0,1fr)_auto] gap-3 text-sm"><span className="text-muted-foreground">Storage used</span><span className="font-semibold">{formatSize(used)}</span></div><div className="space-y-3">{categories.map(c => { const size = files.filter(f => f.file_type === c.kind).reduce((s, f) => s + Number(f.size ?? 0), 0); return <Button key={c.kind} variant="ghost" asChild className={`category-tile ${c.tone} h-auto w-full justify-start rounded-lg p-4`}><Link to="/content" search={{ kind: c.kind }}><span className="w-full"><span className="flex items-center gap-2 text-sm"><c.icon className="h-4 w-4" />{c.label}</span><span className="mt-2 flex justify-between text-sm"><strong>{formatSize(size)}</strong><span>{used ? ((size / used) * 100).toFixed(1) : '0.0'}%</span></span></span></Link></Button>; })}</div></section>
     </div>
     <section className="border-t pt-5"><h2 className="mb-4 text-base font-semibold">Payout overview</h2><div className="grid gap-4 sm:grid-cols-3"><MetricCard icon={Clock} label="On hold" value={money(onHold)} note="Pending review" tone="audio" /><MetricCard icon={Wallet} label="Available to withdraw" value={money(balance)} note="Minimum withdrawal $5.00" tone="primary" /><MetricCard icon={CheckCircle2} label="Total paid" value={money(paid)} note="Completed payouts" tone="success" /></div></section>
