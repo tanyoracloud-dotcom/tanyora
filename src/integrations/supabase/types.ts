@@ -671,6 +671,7 @@ export type Database = {
       attach_signup_referral: { Args: { _code: string }; Returns: boolean }
       channel_links: { Args: never; Returns: Json }
       claim_file_view: { Args: { _slug: string }; Returns: boolean }
+      convert_shared_file: { Args: { _slug: string }; Returns: Json }
       create_telegram_pairing: { Args: never; Returns: string }
       credit_zapupi_deposit: {
         Args: {

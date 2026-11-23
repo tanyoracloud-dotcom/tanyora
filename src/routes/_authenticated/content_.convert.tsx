@@ -50,23 +50,18 @@ function ConvertLink() {
     setBusy(true);
     const uid = await currentUserId();
     if (!uid) { setBusy(false); return; }
-    const { data: source, error } = await supabase.from("files").select("*").eq("slug", slug).maybeSingle();
-    if (error || !source) { setBusy(false); toast.error("Link not found", { description: "This share link does not exist or has expired." }); return; }
-    if (source.owner_id === uid) { setBusy(false); toast.error("This is your own file", { description: "You already have a share link for it." }); return; }
-    const { data: existing } = await supabase.from("files").select("id").eq("owner_id", uid).eq("storage_path", source.storage_path ?? "").eq("source", "converted").maybeSingle();
-    if (existing) { setBusy(false); toast.error("Already converted", { description: "This link is already in your conversions below." }); return; }
-    const { error: e2 } = await supabase.from("files").insert({
-      owner_id: uid,
-      name: source.name,
-      file_type: source.file_type,
-      mime: source.mime,
-      size: source.size,
-      storage_path: source.storage_path,
-      source: "converted",
-      parent_file_id: source.id,
-    });
+    const { data: res, error } = await supabase.rpc("convert_shared_file", { _slug: slug });
     setBusy(false);
-    if (e2) { toast.error("Could not convert", { description: e2.message }); return; }
+    if (error) { toast.error("Could not convert", { description: error.message }); return; }
+    const result = res as { ok?: boolean; error?: string } | null;
+    if (!result?.ok) {
+      const code = result?.error;
+      if (code === "own_file") toast.error("This is your own file", { description: "You already have a share link for it." });
+      else if (code === "already_converted") toast.error("Already converted", { description: "This link is already in your conversions below." });
+      else if (code === "blocked") toast.error("Could not convert", { description: "Your account is currently restricted." });
+      else toast.error("Link not found", { description: "This share link does not exist or has expired." });
+      return;
+    }
     setUrl("");
     qc.invalidateQueries({ queryKey: ["files"] });
     toast.success("Link converted", { description: "Your own share link is ready below." });
